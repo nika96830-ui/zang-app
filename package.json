@@ -1,1 +1,7 @@
-{"name":"ZANG","version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"tsc && vite build","preview":"vite preview","lint":"eslint src --ext ts,tsx"},"dependencies":{"@supabase/supabase-js":"^2.38.0","/react-js":"^2.1.0"," js":"^1.46.0","react":"^18.2.0","react-dom":"^18.2.0","react-router-dom":"^6.15.0","lucide-react":"^0.263.0"},"devDependencies":{"@types/react":"^18.2.0","@types/react-dom":"^18.2.0","@vitejs/plugin-react":"^4.0.0","typescript":"^5.2.0","vite":"^4.4.0"}}
+{"name колыuild":"tsc && vite build","preview":"vite preview","lint":"eslint src --ext ts,tsx"},"dependencies":{"@supabase/supabase-js":"^2.38.0","/ "json"dependencies": {
+  "@supabase/supabase-js": "^2.38.0",
+  "react": "^18.2.0",
+  "react-dom": "^18.2.0",
+  "react-router-dom": "^6.15.0",
+  "lucide-react": "^0.263.0"
+}react":"^18.2.0","react-dom":"^18.2.0","react-router-dom":"^6.15.0","lucide-react":"^0.263.0"},"devDependencies":{"@types/react":"^18.2.0","@types/react-dom":"^18.2.0","@vitejs/plugin-react":"^4.0.0","typescript":"^5.2.0","vite":"^4.4.0"}}
