@@ -1,0 +1,9 @@
+{
+  "name": "Seyra",
+  "short_name": "Seyra",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F0E8",
+  "theme_color": "#1C3D38",
+  "lang": "ru"
+}
