@@ -37,8 +37,8 @@ export function AuthPage() {
         <LanguageSwitcher />
       </div>
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <div style={{ width: 64, height: 64, background: 'var(--forest)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--parchment)', fontFamily: 'Fraunces, serif', fontSize: 28, fontWeight: 700 }}>
-          S
+        <div style={{ width: 64, height: 64, background: 'var(--forest)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: 'var(--parchment)', fontFamily: 'Fraunces, serif', fontSize: 22, fontWeight: 700 }}>
+          Z
         </div>
         <h1 style={{ fontSize: '1.8rem', color: 'var(--forest)', marginBottom: 8 }}>{t.appName}</h1>
         <p style={{ color: 'var(--muted)' }}>{mode === 'login' ? t.auth.loginTitle : t.auth.registerTitle}</p>

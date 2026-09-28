@@ -1,4 +1,4 @@
-# Seyra (Minute)
+# ZANG
 
 AI meeting assistant: record, transcribe, summarize, tasks.
 

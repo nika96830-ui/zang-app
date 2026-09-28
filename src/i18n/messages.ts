@@ -3,7 +3,7 @@ import type { Locale } from './types';
 export type Messages = typeof ru;
 
 const ru = {
-  appName: 'Seyra',
+  appName: 'ZANG',
   loading: 'Загрузка…',
   offlineBanner: 'Нет сети · Показаны сохранённые встречи',
   nav: { meetings: 'Встречи', record: 'Запись', more: 'Ещё' },
@@ -14,7 +14,7 @@ const ru = {
   },
   onboarding: {
     skip: 'Пропустить', next: 'Далее', start: 'Начать',
-    s1Title: 'Записывайте встречи', s1Text: 'Диктофон или онлайн-созвон — Seyra сохраняет звук и готовит протокол.',
+    s1Title: 'Записывайте встречи', s1Text: 'Диктофон или онлайн-созвон — ZANG сохраняет звук и готовит протокол.',
     s2Title: 'Получайте задачи сразу', s2Text: 'ИИ сам находит договорённости, ответственных и дедлайны.',
     s3Title: 'Ваши данные защищены', s3Text: 'Записи не используются для обучения публичных моделей.',
   },
@@ -40,9 +40,9 @@ const ru = {
     planPrice: '19 ₼ / месяц', planTeam: 'Команда', planTeamPrice: '39 ₼ / место / месяц', planActive: 'Активен',
     planDesc: 'До 10 часов записи · Авто-протоколы · Экспорт', changePlan: 'Сменить тариф', payment: 'Оплата',
     paymentHint: 'Оплата подключается отдельно.', privacy: 'Конфиденциальность', nda: 'NDA и обработка данных',
-    ndaHint: 'Мы не обучаем модели на ваших записях', logout: 'Выйти', version: 'Seyra · v1.0.0 · 2026',
+    ndaHint: 'Мы не обучаем модели на ваших записях', logout: 'Выйти', version: 'ZANG · v1.0.0 · 2026',
   },
-  notify: { protocolReadyTitle: 'Seyra', protocolReadyBody: 'Ваш протокол встречи готов!' },
+  notify: { protocolReadyTitle: 'ZANG', protocolReadyBody: 'Ваш протокол встречи готов!' },
   errors: {
     generic: 'Что-то пошло не так.', network: 'Нет соединения с сетью.', auth: 'Не удалось войти.',
     upload: 'Не удалось загрузить запись.', process: 'Не удалось обработать встречу.', export: 'Не удалось экспортировать.',
@@ -53,7 +53,7 @@ const ru = {
 
 const az: Messages = {
   ...ru,
-  appName: 'Seyra',
+  appName: 'ZANG',
   loading: 'Yüklənir…',
   offlineBanner: 'Şəbəkə yoxdur · Saxlanmış görüşlər göstərilir',
   nav: { meetings: 'Görüşlər', record: 'Yazı', more: 'Daha' },
@@ -62,6 +62,10 @@ const az: Messages = {
     loginTitle: 'Hesaba daxil olun', registerTitle: 'Hesab yaradın', name: 'Ad', password: 'Şifrə',
     login: 'Daxil ol', register: 'Qeydiyyat', noAccount: 'Hesabınız yoxdur? Qeydiyyatdan keçin',
     hasAccount: 'Artıq hesabınız var? Daxil olun', error: 'Giriş xətası', needAuth: 'İstifadəçi daxil olmayıb',
+  },
+  onboarding: {
+    ...ru.onboarding,
+    s1Text: 'Diktofon və ya onlayn zəng — ZANG səsi saxlayır və protokol hazırlayır.',
   },
   meetings: {
     ...ru.meetings, title: 'Görüşlər', processing: 'Emal olunur', ready: 'Hazır protokollar',
@@ -74,13 +78,14 @@ const az: Messages = {
   },
   settings: {
     ...ru.settings, title: 'Parametrlər', language: 'Dil', theme: 'Mövzu', light: 'İşıqlı', dark: 'Qaranlıq',
-    system: 'Sistem', plan: 'Tarif', logout: 'Çıxış', version: 'Seyra · v1.0.0 · 2026',
+    system: 'Sistem', plan: 'Tarif', logout: 'Çıxış', version: 'ZANG · v1.0.0 · 2026',
   },
+  notify: { protocolReadyTitle: 'ZANG', protocolReadyBody: 'Görüş protokolunuz hazırdır!' },
 };
 
 const en: Messages = {
   ...ru,
-  appName: 'Seyra',
+  appName: 'ZANG',
   loading: 'Loading…',
   offlineBanner: 'Offline · Showing saved meetings',
   nav: { meetings: 'Meetings', record: 'Record', more: 'More' },
@@ -89,6 +94,10 @@ const en: Messages = {
     loginTitle: 'Sign in to your account', registerTitle: 'Create an account', name: 'Name', password: 'Password',
     login: 'Sign in', register: 'Sign up', noAccount: 'No account? Sign up', hasAccount: 'Already have an account? Sign in',
     error: 'Authentication error', needAuth: 'User is not signed in',
+  },
+  onboarding: {
+    ...ru.onboarding,
+    s1Text: 'Voice memo or online call — ZANG saves the audio and prepares minutes.',
   },
   meetings: {
     ...ru.meetings, title: 'Meetings', processing: 'Processing', ready: 'Ready minutes',
@@ -101,17 +110,18 @@ const en: Messages = {
   },
   settings: {
     ...ru.settings, title: 'Settings', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark',
-    system: 'System', plan: 'Plan', logout: 'Log out', version: 'Seyra · v1.0.0 · 2026',
+    system: 'System', plan: 'Plan', logout: 'Log out', version: 'ZANG · v1.0.0 · 2026',
   },
   meeting: {
     ...ru.meeting, back: 'Back', protocol: 'Minutes', tasks: 'Tasks', transcript: 'Transcript',
     processingTitle: 'AI is processing the recording…', exportNotion: 'Export to Notion', exportTrello: 'Export to Trello',
   },
+  notify: { protocolReadyTitle: 'ZANG', protocolReadyBody: 'Your meeting minutes are ready!' },
 };
 
 const tr: Messages = {
   ...ru,
-  appName: 'Seyra',
+  appName: 'ZANG',
   loading: 'Yükleniyor…',
   offlineBanner: 'Çevrimdışı · Kayıtlı toplantılar gösteriliyor',
   nav: { meetings: 'Toplantılar', record: 'Kayıt', more: 'Diğer' },
@@ -120,6 +130,10 @@ const tr: Messages = {
     loginTitle: 'Hesabınıza giriş yapın', registerTitle: 'Hesap oluşturun', name: 'Ad', password: 'Şifre',
     login: 'Giriş yap', register: 'Kayıt ol', noAccount: 'Hesabınız yok mu? Kayıt olun',
     hasAccount: 'Zaten hesabınız var mı? Giriş yapın', error: 'Kimlik doğrulama hatası',
+  },
+  onboarding: {
+    ...ru.onboarding,
+    s1Text: 'Ses kaydı veya çevrimiçi görüşme — ZANG sesi saklar ve tutanak hazırlar.',
   },
   meetings: {
     ...ru.meetings, title: 'Toplantılar', processing: 'İşleniyor', ready: 'Hazır tutanaklar',
@@ -130,7 +144,9 @@ const tr: Messages = {
   },
   settings: {
     ...ru.settings, title: 'Ayarlar', language: 'Dil', theme: 'Tema', light: 'Açık', dark: 'Koyu', logout: 'Çıkış',
+    version: 'ZANG · v1.0.0 · 2026',
   },
+  notify: { protocolReadyTitle: 'ZANG', protocolReadyBody: 'Toplantı tutanağınız hazır!' },
 };
 
 export const DICTS: Record<Locale, Messages> = { az, en, tr, ru };

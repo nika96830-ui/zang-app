@@ -20,7 +20,7 @@ async function exportTasks(format: 'csv' | 'markdown', meetingTitle: string, tas
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = format === 'csv' ? 'seyra-tasks.csv' : 'seyra-tasks.md';
+    a.download = format === 'csv' ? 'zang-tasks.csv' : 'zang-tasks.md';
     a.click();
   }
   return data as ExportResult;
