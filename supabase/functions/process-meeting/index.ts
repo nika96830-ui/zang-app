@@ -21,7 +21,6 @@ serve(async (req) => {
     const openAiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAiKey) throw new Error('OPENAI_API_KEY is not set (Supabase secret)');
 
-    // Verify the caller is a real logged-in user
     const authHeader = req.headers.get('Authorization') || '';
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -34,7 +33,6 @@ serve(async (req) => {
       });
     }
 
-    // Service client for storage + DB writes (bypasses RLS safely after ownership check)
     const admin = createClient(supabaseUrl, serviceKey);
 
     const { data: meeting, error: mErr } = await admin
@@ -57,7 +55,6 @@ serve(async (req) => {
     const { data: fileData, error: dlErr } = await admin.storage.from('recordings').download(path);
     if (dlErr || !fileData) throw new Error('Failed to download audio: ' + (dlErr?.message || 'empty'));
 
-    // 1) Whisper transcription (key never leaves the server)
     const whisperLang = ['ru', 'en', 'tr', 'az'].includes(language) ? language : 'ru';
     const form = new FormData();
     form.append('file', new File([fileData], 'audio.webm', { type: 'audio/webm' }));
@@ -76,7 +73,6 @@ serve(async (req) => {
     const transcript = (whisperJson.text || '').trim();
     if (!transcript) throw new Error('Empty transcript');
 
-    // 2) Structured minutes + tasks via GPT
     const gptRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -104,7 +100,11 @@ serve(async (req) => {
       throw new Error(gptJson?.error?.message || 'GPT failed');
     }
 
-    let analysis: { title?: string; summary?: string; tasks?: Array<{ title: string; assignee?: string | null; due_date?: string | null }> };
+    let analysis: {
+      title?: string;
+      summary?: string;
+      tasks?: Array<{ title: string; assignee?: string | null; due_date?: string | null }>;
+    };
     try {
       analysis = JSON.parse(gptJson.choices[0].message.content);
     } catch {
@@ -125,7 +125,6 @@ serve(async (req) => {
       })
       .eq('id', meetingId);
 
-    // Replace previous tasks for this meeting (idempotent re-process)
     await admin.from('tasks').delete().eq('meeting_id', meetingId);
     const taskRows = (analysis.tasks || [])
       .filter((t) => t?.title)

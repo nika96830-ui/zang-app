@@ -6,10 +6,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-/**
- * Export meeting tasks as CSV or Markdown.
- * Real Trello/Notion OAuth can be added later; MCP tools are the next integration layer.
- */
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -41,7 +37,6 @@ serve(async (req) => {
     const format = body.format === 'markdown' ? 'markdown' : 'csv';
     let tasks = body.tasks || [];
 
-    // Optional: load tasks from DB by meetingId (ownership enforced by RLS)
     if (body.meetingId && (!tasks || !tasks.length)) {
       const { data } = await userClient
         .from('tasks')
