@@ -6,13 +6,18 @@ create table if not exists public.profiles (
   full_name text,
   avatar_url text,
   push_token text,
+  plan text default 'free',
+  stripe_customer_id text,
   updated_at timestamp with time zone default timezone('utc'::text, now()),
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
 alter table public.profiles enable row level security;
-create policy "Users can view own profile" on public.profiles for select using (auth.uid() = id);
-create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
-create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
+drop policy if exists "Users can view own profile" on public.profiles;
+drop policy if exists "Users can update own profile" on public.profiles;
+drop policy if exists "Users can insert own profile" on public.profiles;
+create policy "Users can view own profile" on public.profiles for select using ((select auth.uid()) = id);
+create policy "Users can update own profile" on public.profiles for update using ((select auth.uid()) = id);
+create policy "Users can insert own profile" on public.profiles for insert with check ((select auth.uid()) = id);
 
 create table if not exists public.meetings (
   id uuid default uuid_generate_v4() primary key,
@@ -27,10 +32,14 @@ create table if not exists public.meetings (
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 alter table public.meetings enable row level security;
-create policy "Users can view own meetings" on public.meetings for select using (auth.uid() = user_id);
-create policy "Users can insert own meetings" on public.meetings for insert with check (auth.uid() = user_id);
-create policy "Users can update own meetings" on public.meetings for update using (auth.uid() = user_id);
-create policy "Users can delete own meetings" on public.meetings for delete using (auth.uid() = user_id);
+drop policy if exists "Users can view own meetings" on public.meetings;
+drop policy if exists "Users can insert own meetings" on public.meetings;
+drop policy if exists "Users can update own meetings" on public.meetings;
+drop policy if exists "Users can delete own meetings" on public.meetings;
+create policy "Users can view own meetings" on public.meetings for select using ((select auth.uid()) = user_id);
+create policy "Users can insert own meetings" on public.meetings for insert with check ((select auth.uid()) = user_id);
+create policy "Users can update own meetings" on public.meetings for update using ((select auth.uid()) = user_id);
+create policy "Users can delete own meetings" on public.meetings for delete using ((select auth.uid()) = user_id);
 
 create table if not exists public.tasks (
   id uuid default uuid_generate_v4() primary key,
@@ -43,4 +52,22 @@ create table if not exists public.tasks (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 alter table public.tasks enable row level security;
-create policy "Users manage own tasks" on public.tasks for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own tasks" on public.tasks;
+create policy "Users manage own tasks" on public.tasks for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+insert into storage.buckets (id, name, public)
+values ('recordings', 'recordings', false)
+on conflict (id) do update set public = excluded.public;
+
+drop policy if exists "Users can upload own recordings" on storage.objects;
+drop policy if exists "Users can read own recordings" on storage.objects;
+drop policy if exists "Users can delete own recordings" on storage.objects;
+create policy "Users can upload own recordings" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Users can read own recordings" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Users can delete own recordings" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'recordings' and (storage.foldername(name))[1] = (select auth.uid())::text);
