@@ -54,11 +54,6 @@ create table if not exists public.tasks (
 alter table public.tasks enable row level security;
 drop policy if exists "Users manage own tasks" on public.tasks;
 create policy "Users manage own tasks" on public.tasks for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-
-insert into storage.buckets (id, name, public)
-values ('recordings', 'recordings', false)
-on conflict (id) do update set public = excluded.public;
-
 drop policy if exists "Users can upload own recordings" on storage.objects;
 drop policy if exists "Users can read own recordings" on storage.objects;
 drop policy if exists "Users can delete own recordings" on storage.objects;
