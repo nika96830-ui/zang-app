@@ -4,7 +4,7 @@ import { DEMO_MEETINGS } from '../data/demo';
 import { useAuth } from './useAuth';
 import { fetchMeetings, toggleTaskRemote } from '../services/meetings';
 
-const CACHE_KEY = 'minute-meetings-cache';
+const CACHE_KEY = 'zang-meetings-cache';
 
 export function useOffline() {
   const { isAuthenticated } = useAuth();

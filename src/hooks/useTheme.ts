@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Theme } from '../types';
 
-const STORAGE_KEY = 'minute-theme';
+const STORAGE_KEY = 'zang-theme';
 
 function getSystemTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';

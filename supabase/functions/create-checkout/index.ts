@@ -47,8 +47,8 @@ serve(async (req) => {
       mode: 'subscription',
       customer_email: user.email,
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: successUrl || 'https://seyra.vercel.app/?paid=1',
-      cancel_url: cancelUrl || 'https://seyra.vercel.app/?canceled=1',
+      success_url: successUrl || 'https://seyra-chi.vercel.app/?paid=1',
+      cancel_url: cancelUrl || 'https://seyra-chi.vercel.app/?canceled=1',
       metadata: {
         supabase_user_id: user.id,
         plan,

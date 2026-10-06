@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { DICTS, type Messages } from './messages';
 import { DATE_LOCALES, type Locale } from './types';
 
-const STORAGE_KEY = 'minute-locale';
+const STORAGE_KEY = 'zang-locale';
 
 type I18nContextValue = {
   locale: Locale;

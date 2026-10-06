@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 
-const STORAGE_KEY = 'minute-onboarding-done';
+const STORAGE_KEY = 'zang-onboarding-done';
 
 export function Onboarding() {
   const { t } = useI18n();
