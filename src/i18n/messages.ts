@@ -64,8 +64,10 @@ const az: Messages = {
     hasAccount: 'Artıq hesabınız var? Daxil olun', error: 'Giriş xətası', needAuth: 'İstifadəçi daxil olmayıb',
   },
   onboarding: {
-    ...ru.onboarding,
-    s1Text: 'Diktofon və ya onlayn zəng — ZANG səsi saxlayır və protokol hazırlayır.',
+    skip: 'Keç', next: 'Növbəti', start: 'Başla',
+    s1Title: 'Görüşləri qeydə alın', s1Text: 'Diktofon və ya onlayn zəng — ZANG səsi saxlayır və protokol hazırlayır.',
+    s2Title: 'Tapşırıqları dərhal alın', s2Text: 'Süni intellekt özü razılaşmaları, məsul şəxsləri və son tarixləri tapır.',
+    s3Title: 'Məlumatlarınız qorunur', s3Text: 'Qeydlər ictimai modellərin öyrədilməsi üçün istifadə olunmur.',
   },
   meetings: {
     ...ru.meetings, title: 'Görüşlər', processing: 'Emal olunur', ready: 'Hazır protokollar',
@@ -96,8 +98,10 @@ const en: Messages = {
     error: 'Authentication error', needAuth: 'User is not signed in',
   },
   onboarding: {
-    ...ru.onboarding,
-    s1Text: 'Voice memo or online call — ZANG saves the audio and prepares minutes.',
+    skip: 'Skip', next: 'Next', start: 'Start',
+    s1Title: 'Record your meetings', s1Text: 'Voice memo or online call — ZANG saves the audio and prepares minutes.',
+    s2Title: 'Get tasks instantly', s2Text: 'AI automatically finds agreements, owners, and deadlines.',
+    s3Title: 'Your data is protected', s3Text: 'Recordings are not used to train public models.',
   },
   meetings: {
     ...ru.meetings, title: 'Meetings', processing: 'Processing', ready: 'Ready minutes',
@@ -132,8 +136,10 @@ const tr: Messages = {
     hasAccount: 'Zaten hesabınız var mı? Giriş yapın', error: 'Kimlik doğrulama hatası',
   },
   onboarding: {
-    ...ru.onboarding,
-    s1Text: 'Ses kaydı veya çevrimiçi görüşme — ZANG sesi saklar ve tutanak hazırlar.',
+    skip: 'Geç', next: 'İleri', start: 'Başla',
+    s1Title: 'Toplantılarınızı kaydedin', s1Text: 'Ses kaydı veya çevrimiçi görüşme — ZANG sesi saklar ve tutanak hazırlar.',
+    s2Title: 'Görevleri anında alın', s2Text: 'Yapay zeka anlaşmaları, sorumluları ve son tarihleri kendisi bulur.',
+    s3Title: 'Verileriniz korunuyor', s3Text: 'Kayıtlar genel modellerin eğitimi için kullanılmıyor.',
   },
   meetings: {
     ...ru.meetings, title: 'Toplantılar', processing: 'İşleniyor', ready: 'Hazır tutanaklar',
@@ -150,3 +156,4 @@ const tr: Messages = {
 };
 
 export const DICTS: Record<Locale, Messages> = { az, en, tr, ru };
+
