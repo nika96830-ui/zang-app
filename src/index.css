@@ -53,3 +53,43 @@ button { font-family: inherit; cursor: pointer; }
   display: flex; align-items: center; justify-content: center;
 }
 .record-btn.recording { background: var(--danger); }
+
+/* Landing */
+.landing { max-width: 720px; margin: 0 auto; padding: 16px 20px 48px; }
+.landing-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+.landing-brand { display: flex; align-items: center; gap: 10px; color: var(--forest); font-size: 1.1rem; }
+.landing-logo {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--forest); color: var(--parchment);
+  display: flex; align-items: center; justify-content: center; font-family: Fraunces, serif; font-weight: 700;
+}
+.landing-hero { margin-bottom: 40px; }
+.landing-badge { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+.landing-hero h1 { font-size: clamp(1.75rem, 5vw, 2.4rem); color: var(--forest); line-height: 1.2; margin-bottom: 14px; }
+.landing-sub { color: var(--muted); font-size: 1.05rem; line-height: 1.55; margin-bottom: 24px; }
+.landing-cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.landing-grid { display: grid; gap: 12px; margin-bottom: 40px; }
+@media (min-width: 640px) { .landing-grid { grid-template-columns: repeat(3, 1fr); } }
+.landing-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+}
+.landing-card h3 { color: var(--forest); font-size: 1.05rem; margin-bottom: 8px; }
+.landing-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.45; margin: 0; }
+.landing-section { margin-bottom: 40px; }
+.landing-section h2 { color: var(--forest); font-size: 1.4rem; margin-bottom: 16px; }
+.landing-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.landing-steps li {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.landing-steps strong { color: var(--forest); }
+.landing-steps span { color: var(--muted); font-size: 0.95rem; }
+.landing-prices { display: grid; gap: 12px; }
+@media (min-width: 640px) { .landing-prices { grid-template-columns: repeat(3, 1fr); } }
+.price-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+}
+.price-card.featured { border-color: var(--forest); box-shadow: 0 0 0 1px var(--forest); }
+.price-card h3 { color: var(--forest); margin-bottom: 8px; }
+.price-card .price { font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 0 0 8px; }
+.price-card p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.landing-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-top: 8px; }

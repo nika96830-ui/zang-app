@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
 import { Onboarding } from './components/Onboarding';
 import { MeetingsPage } from './pages/Meetings';
@@ -6,6 +6,7 @@ import { MeetingDetailPage } from './pages/MeetingDetail';
 import { RecordPage } from './pages/Record';
 import { SettingsPage } from './pages/Settings';
 import { AuthPage } from './pages/Auth';
+import { LandingPage } from './pages/Landing';
 import { useOffline } from './hooks/useOffline';
 import { useTheme } from './hooks/useTheme';
 import { useAuth } from './hooks/useAuth';
@@ -20,7 +21,11 @@ export default function App() {
   usePushNotifications();
 
   const location = useLocation();
-  const hideNav = location.pathname.startsWith('/meeting/') || !isAuthenticated;
+  const hideNav =
+    location.pathname.startsWith('/meeting/') ||
+    !isAuthenticated ||
+    location.pathname === '/' ||
+    location.pathname.startsWith('/auth');
 
   if (loading) {
     return (
@@ -34,7 +39,11 @@ export default function App() {
     return (
       <div className="app-shell">
         <main className="app-content" style={{ paddingBottom: 0 }}>
-          <AuthPage />
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         </main>
       </div>
     );
@@ -47,9 +56,11 @@ export default function App() {
       <main className="app-content">
         <Routes>
           <Route path="/" element={<MeetingsPage meetings={meetings} />} />
+          <Route path="/auth" element={<Navigate to="/" replace />} />
           <Route path="/meeting/:id" element={<MeetingDetailPage meetings={meetings} onToggleTask={toggleTask} />} />
           <Route path="/record" element={<RecordPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       {!hideNav && <BottomNav />}
