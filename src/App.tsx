@@ -5,6 +5,7 @@ import { MeetingsPage } from './pages/Meetings';
 import { MeetingDetailPage } from './pages/MeetingDetail';
 import { RecordPage } from './pages/Record';
 import { SettingsPage } from './pages/Settings';
+import { OwnerRevenuePage } from './pages/OwnerRevenue';
 import { AuthPage } from './pages/Auth';
 import { LandingPage } from './pages/Landing';
 import { useOffline } from './hooks/useOffline';
@@ -60,6 +61,7 @@ export default function App() {
           <Route path="/meeting/:id" element={<MeetingDetailPage meetings={meetings} onToggleTask={toggleTask} />} />
           <Route path="/record" element={<RecordPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/owner/revenue" element={<OwnerRevenuePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

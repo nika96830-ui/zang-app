@@ -1,5 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { parseBuffer } from 'npm:music-metadata@11.9.0';
+import { getUsagePeriod } from '../_shared/usage-quota.js';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,7 +14,7 @@ serve(async (req) => {
   }
 
   try {
-    const { meetingId, audioPath, language = 'ru' } = await req.json();
+    const { meetingId, language = 'ru' } = await req.json();
     if (!meetingId) throw new Error('meetingId is required');
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -44,20 +46,100 @@ serve(async (req) => {
 
     if (mErr || !meeting) throw new Error('Meeting not found');
 
-    const path = audioPath || meeting.audio_path;
-    if (!path) throw new Error('audioPath is missing');
-
-    await admin
-      .from('meetings')
-      .update({ status: 'processing', updated_at: new Date().toISOString() })
-      .eq('id', meetingId);
+    const path = meeting.audio_path;
+    if (!path || !path.startsWith(`${user.id}/`)) throw new Error('Meeting audio is unavailable');
 
     const { data: fileData, error: dlErr } = await admin.storage.from('recordings').download(path);
     if (dlErr || !fileData) throw new Error('Failed to download audio: ' + (dlErr?.message || 'empty'));
 
+    let durationSeconds: number;
+    try {
+      const audioBytes = new Uint8Array(await fileData.arrayBuffer());
+      const metadata = await parseBuffer(
+        audioBytes,
+        { mimeType: fileData.type || undefined },
+        { duration: true },
+      );
+      const duration = metadata.format.duration;
+      if (!Number.isFinite(duration) || !duration || duration <= 0) {
+        throw new Error('Audio duration is missing');
+      }
+      durationSeconds = Math.ceil(duration);
+    } catch {
+      return new Response(JSON.stringify({
+        code: 'AUDIO_DURATION_UNAVAILABLE',
+        error: 'Could not verify the recording duration; no AI processing was started.',
+      }), {
+        status: 422,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const { data: profile, error: profileError } = await admin
+      .from('profiles')
+      .select('plan, subscription_status, current_period_start, current_period_end')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError) throw new Error('Could not load plan access');
+
+    let usagePeriod;
+    try {
+      usagePeriod = getUsagePeriod(profile);
+    } catch {
+      return new Response(JSON.stringify({
+        code: 'BILLING_PERIOD_UNAVAILABLE',
+        error: 'Subscription period is not synchronized yet.',
+      }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const { periodStart, resetAt, monthlyMeetingLimit, monthlySecondsLimit } = usagePeriod;
+    const { data: reservations, error: reservationError } = await admin.rpc('reserve_meeting_ai_usage', {
+      p_user_id: user.id,
+      p_meeting_id: meetingId,
+      p_period_start: periodStart,
+      p_monthly_limit: monthlyMeetingLimit,
+      p_duration_seconds: durationSeconds,
+      p_monthly_seconds_limit: monthlySecondsLimit,
+    });
+    if (reservationError) throw new Error('Could not reserve AI usage');
+    const reservation = Array.isArray(reservations) ? reservations[0] : reservations;
+    if (!reservation?.allowed) {
+      const isMeetingLimitReached = reservation?.reason === 'monthly_limit_reached';
+      const isAudioLimitReached = reservation?.reason === 'monthly_audio_limit_reached';
+      const isLimitReached = isMeetingLimitReached || isAudioLimitReached;
+      return new Response(JSON.stringify({
+        code: isMeetingLimitReached
+          ? 'MONTHLY_MEETING_LIMIT_REACHED'
+          : isAudioLimitReached
+            ? 'MONTHLY_AUDIO_LIMIT_REACHED'
+            : 'MEETING_ALREADY_PROCESSED',
+        error: isLimitReached ? 'Monthly AI usage limit reached.' : 'This meeting has already been processed.',
+        used: reservation?.used_count ?? 0,
+        limit: reservation?.limit_count ?? monthlyMeetingLimit,
+        usedSeconds: reservation?.used_seconds ?? 0,
+        durationSeconds,
+        secondsLimit: reservation?.seconds_limit ?? monthlySecondsLimit,
+        resetAt,
+      }), {
+        status: isLimitReached ? 429 : 409,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const whisperLang = ['ru', 'en', 'tr', 'az'].includes(language) ? language : 'ru';
     const form = new FormData();
-    form.append('file', new File([fileData], 'audio.webm', { type: 'audio/webm' }));
+    const audioMimeType = fileData.type || 'audio/webm';
+    const extension = audioMimeType.includes('mp4') || audioMimeType.includes('m4a')
+      ? 'm4a'
+      : audioMimeType.includes('ogg')
+        ? 'ogg'
+        : audioMimeType.includes('mpeg') || audioMimeType.includes('mp3')
+          ? 'mp3'
+          : 'webm';
+    form.append('file', new File([fileData], `audio.${extension}`, { type: audioMimeType }));
     form.append('model', 'whisper-1');
     form.append('language', whisperLang);
 

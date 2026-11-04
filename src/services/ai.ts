@@ -4,6 +4,16 @@ import type { Meeting } from '../types';
 
 export type ProcessResult = { meeting: Meeting };
 
+export class UsageLimitError extends Error {
+  constructor(
+    public code: 'MONTHLY_MEETING_LIMIT_REACHED' | 'MONTHLY_AUDIO_LIMIT_REACHED',
+    public resetAt?: string,
+  ) {
+    super(code);
+    this.name = 'UsageLimitError';
+  }
+}
+
 export async function processRecording(
   audioBlob: Blob,
   title = 'New meeting',
@@ -26,11 +36,23 @@ export async function processRecording(
   if (insertError) throw new Error('SAVE_FAILED');
 
   const { data, error } = await supabase.functions.invoke('process-meeting', {
-    body: { meetingId: meetingRow.id, audioPath, language },
+    body: { meetingId: meetingRow.id, language },
   });
 
   if (error || data?.error) {
     await supabase.from('meetings').update({ status: 'failed' }).eq('id', meetingRow.id);
+    let errorCode = data?.code;
+    let resetAt = data?.resetAt;
+    const response = (error as { context?: Response } | null)?.context;
+    if (response && typeof response.clone === 'function') {
+      const payload = await response.clone().json().catch(() => null);
+      errorCode ||= payload?.code;
+      resetAt ||= payload?.resetAt;
+    }
+    if (errorCode === 'MONTHLY_MEETING_LIMIT_REACHED' || errorCode === 'MONTHLY_AUDIO_LIMIT_REACHED') {
+      throw new UsageLimitError(errorCode, resetAt);
+    }
+    if (errorCode === 'AUDIO_DURATION_UNAVAILABLE') throw new Error('AUDIO_DURATION_UNAVAILABLE');
     throw new Error('PROCESS_FAILED');
   }
 

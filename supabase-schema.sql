@@ -8,6 +8,11 @@ create table if not exists public.profiles (
   push_token text,
   plan text default 'free',
   stripe_customer_id text,
+  stripe_subscription_id text,
+  subscription_status text,
+  current_period_start timestamp with time zone,
+  current_period_end timestamp with time zone,
+  cancel_at_period_end boolean not null default false,
   updated_at timestamp with time zone default timezone('utc'::text, now()),
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
@@ -18,6 +23,35 @@ drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can view own profile" on public.profiles for select using ((select auth.uid()) = id);
 create policy "Users can update own profile" on public.profiles for update using ((select auth.uid()) = id);
 create policy "Users can insert own profile" on public.profiles for insert with check ((select auth.uid()) = id);
+
+create or replace function public.protect_profile_billing_fields()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('service_role', 'postgres', 'supabase_admin') then
+    if tg_op = 'INSERT' then
+      new.plan := 'free';
+      new.stripe_customer_id := null;
+      new.stripe_subscription_id := null;
+      new.subscription_status := null;
+      new.current_period_start := null;
+      new.current_period_end := null;
+      new.cancel_at_period_end := false;
+    elsif new.plan is distinct from old.plan
+      or new.stripe_customer_id is distinct from old.stripe_customer_id
+      or new.stripe_subscription_id is distinct from old.stripe_subscription_id
+      or new.subscription_status is distinct from old.subscription_status
+      or new.current_period_start is distinct from old.current_period_start
+      or new.current_period_end is distinct from old.current_period_end
+      or new.cancel_at_period_end is distinct from old.cancel_at_period_end then
+      raise exception 'Billing fields can only be changed by trusted server operations';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists protect_profile_billing_fields on public.profiles;
+create trigger protect_profile_billing_fields before insert or update on public.profiles
+  for each row execute function public.protect_profile_billing_fields();
 
 create table if not exists public.meetings (
   id uuid default uuid_generate_v4() primary key,
@@ -54,6 +88,29 @@ create table if not exists public.tasks (
 alter table public.tasks enable row level security;
 drop policy if exists "Users manage own tasks" on public.tasks;
 create policy "Users manage own tasks" on public.tasks for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+create table if not exists public.stripe_webhook_events (
+  event_id text primary key,
+  event_type text not null,
+  processed_at timestamp with time zone not null default now()
+);
+alter table public.stripe_webhook_events enable row level security;
+revoke all on public.stripe_webhook_events from public, anon, authenticated;
+grant all on public.stripe_webhook_events to service_role;
+
+create table if not exists public.ai_usage_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  meeting_id uuid not null,
+  period_start date not null,
+  duration_seconds integer not null check (duration_seconds > 0),
+  created_at timestamp with time zone not null default now(),
+  unique (user_id, meeting_id, period_start)
+);
+create index if not exists ai_usage_events_user_period_idx on public.ai_usage_events(user_id, period_start);
+alter table public.ai_usage_events enable row level security;
+revoke all on public.ai_usage_events from public, anon, authenticated;
+grant all on public.ai_usage_events to service_role;
 drop policy if exists "Users can upload own recordings" on storage.objects;
 drop policy if exists "Users can read own recordings" on storage.objects;
 drop policy if exists "Users can delete own recordings" on storage.objects;
