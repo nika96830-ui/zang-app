@@ -58,6 +58,7 @@ function runtimeKey(mapName: string, legacyName: string): string | undefined {
 }
 
 // Exact PR preview origin; do not accept wildcard Vercel subdomains.
+const APP_PRODUCTION_ORIGIN = 'https://seyra-chi.vercel.app';
 const PR_PREVIEW_ORIGIN = 'https://zenk-git-fix-zenk-consolidated-security-zangui.vercel.app';
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const MIME_TYPES: Record<string, { extension: string; mime: string }> = {
@@ -167,8 +168,8 @@ serve(async (req) => {
     const configured = Deno.env.get('ALLOWED_ORIGIN');
     const origin = configured ? new URL(configured).origin : '*';
     const requestOrigin = req.headers.get('Origin');
-    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN ? PR_PREVIEW_ORIGIN : origin);
-    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN || requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
+    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
     if (req.method === 'OPTIONS') return new Response('ok', { headers });
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers });
     if (!/^Bearer\s+\S+$/i.test(req.headers.get('Authorization') || '')) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers });
