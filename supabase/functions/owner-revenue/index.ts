@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { lemonConfig, lemonList } from "../_shared/lemon.js";
+import { publicRuntimeKey } from "../_shared/lemon-runtime.ts";
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 import { computeRevenueMetrics } from "../_shared/revenue-metrics.js";
 
@@ -15,10 +16,10 @@ serve(async (req) => {
     return jsonResponse({ error: "Unauthorized" }, 401, cors);
   }
   const ownerUserId = Deno.env.get("REVENUE_OWNER_USER_ID");
-  if (!ownerUserId) return jsonResponse({ error: "Owner access is not configured" }, 503, cors);
+
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const anonKey = publicRuntimeKey();
   if (!supabaseUrl || !anonKey) {
     return jsonResponse({ error: "Authentication is not configured" }, 503, cors);
   }
@@ -27,9 +28,11 @@ serve(async (req) => {
   });
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) return jsonResponse({ error: "Unauthorized" }, 401, cors);
-  if (user.id !== ownerUserId) return jsonResponse({ error: "Forbidden" }, 403, cors);
-
   const body = await req.json().catch(() => ({}));
+  if (!ownerUserId) return body?.checkOnly === true
+    ? jsonResponse({ isOwner: false }, 200, cors)
+    : jsonResponse({ error: "Owner access is not configured" }, 503, cors);
+  if (user.id !== ownerUserId) return jsonResponse({ error: "Forbidden" }, 403, cors);
   if (body?.checkOnly === true) return jsonResponse({ isOwner: true }, 200, cors);
 
   let config;
