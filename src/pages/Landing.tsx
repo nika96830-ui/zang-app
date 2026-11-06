@@ -177,7 +177,6 @@ export function LandingPage() {
         <div className="landing-prices">
           <div className="price-card"><h3>{c.free}</h3><p className="price">{c.freeP}</p><p>{c.freeD}</p></div>
           <div className="price-card featured"><h3>{c.pro}</h3><p className="price">{c.proP}</p><p>{c.proD}</p></div>
-          <div className="price-card"><h3>{c.team}</h3><p className="price">{c.teamP}</p><p>{c.teamD}</p></div>
         </div>
       </section>
 

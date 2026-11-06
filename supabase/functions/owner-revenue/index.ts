@@ -1,20 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { lemonConfig, lemonList } from "../_shared/lemon.js";
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 import { computeRevenueMetrics } from "../_shared/revenue-metrics.js";
-
-async function listAllPages(fetchPage: (startingAfter?: string) => Promise<any>) {
-  const rows: any[] = [];
-  let startingAfter: string | undefined;
-  for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
-    const page = await fetchPage(startingAfter);
-    rows.push(...page.data);
-    if (!page.has_more || page.data.length === 0) break;
-    startingAfter = page.data[page.data.length - 1].id;
-  }
-  return rows;
-}
 
 serve(async (req) => {
   const cors = corsHeaders(req.headers.get("origin"));
@@ -44,36 +32,20 @@ serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body?.checkOnly === true) return jsonResponse({ isOwner: true }, 200, cors);
 
-  const stripeKey = Deno.env.get("STRIPE_TEST_SECRET_KEY");
-  if (!stripeKey?.startsWith("sk_test_")) {
-    return jsonResponse({ error: "Test-mode Stripe is not configured" }, 503, cors);
-  }
+  let config;
+  try { config = lemonConfig((name: string) => Deno.env.get(name)); }
+  catch { return jsonResponse({ error: "Lemon Squeezy test payments are not configured" }, 503, cors); }
   try {
-    const stripe = new Stripe(stripeKey, {
-      apiVersion: "2023-10-16",
-      httpClient: Stripe.createFetchHttpClient(),
-    });
-    const subscriptions = await listAllPages((startingAfter) =>
-      stripe.subscriptions.list({
-        status: "all",
-        limit: 100,
-        expand: ["data.items.data.price", "data.customer"],
-        ...(startingAfter ? { starting_after: startingAfter } : {}),
-      })
-    );
-    const oldestVisibleMonth = new Date();
-    oldestVisibleMonth.setUTCMonth(oldestVisibleMonth.getUTCMonth() - 12);
-    oldestVisibleMonth.setUTCDate(1);
-    oldestVisibleMonth.setUTCHours(0, 0, 0, 0);
-    const invoices = await listAllPages((startingAfter) =>
-      stripe.invoices.list({
-        status: "paid",
-        limit: 100,
-        created: { gte: Math.floor(oldestVisibleMonth.getTime() / 1000) },
-        expand: ["data.customer"],
-        ...(startingAfter ? { starting_after: startingAfter } : {}),
-      })
-    );
+    const allSubscriptions = await lemonList(config, `/subscriptions?filter[store_id]=${config.storeId}&filter[variant_id]=${config.variantId}`);
+    const subscriptions = allSubscriptions.filter((s: { id: string; attributes: { test_mode: boolean; store_id: number; variant_id: number } }) =>
+      s.attributes.test_mode === true && String(s.attributes.store_id) === config.storeId && String(s.attributes.variant_id) === config.variantId);
+    const ids = new Set(subscriptions.map((s: { id: string }) => s.id));
+    const allInvoices = await lemonList(config, `/subscription-invoices?filter[store_id]=${config.storeId}`);
+    const invoices = allInvoices.filter((i: { attributes: { test_mode: boolean; store_id: number; subscription_id: number; currency: string } }) =>
+      i.attributes.test_mode === true && String(i.attributes.store_id) === config.storeId && ids.has(String(i.attributes.subscription_id)));
+    if (invoices.some((i: { attributes: { currency: string } }) => i.attributes.currency.toLowerCase() !== "azn")) {
+      throw new Error("Revenue currency differs from the configured AZN plan");
+    }
     const metrics = computeRevenueMetrics({ subscriptions, invoices });
     return jsonResponse({
       connected: true,

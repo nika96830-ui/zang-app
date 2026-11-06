@@ -10,3 +10,9 @@ ios/
 .DS_Store
 .idea
 .vscode/*
+
+# Private key files and Python audit cache
+*.pem
+*.key
+__pycache__/
+*.pyc

@@ -22,10 +22,15 @@ export async function processRecording(
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw new Error('AUTH_REQUIRED');
 
-  const audioPath = `${user.id}/${Date.now()}.webm`;
+  if (audioBlob.size > 25 * 1024 * 1024) throw new Error('AUDIO_TOO_LARGE');
+  const mime = (audioBlob.type || 'audio/webm').split(';')[0].toLowerCase();
+  const formats: Record<string,string> = { 'audio/webm':'webm','audio/mp4':'m4a','audio/aac':'aac','audio/ogg':'ogg','audio/wav':'wav','audio/x-wav':'wav','audio/mpeg':'mp3' };
+  const extension = formats[mime];
+  if (!extension) throw new Error('UNSUPPORTED_AUDIO_TYPE');
+  const audioPath = `${user.id}/${Date.now()}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('recordings')
-    .upload(audioPath, audioBlob, { contentType: audioBlob.type || 'audio/webm', upsert: false });
+    .upload(audioPath, audioBlob, { contentType: mime, upsert: false });
   if (uploadError) throw new Error('UPLOAD_FAILED');
 
   const { data: meetingRow, error: insertError } = await supabase

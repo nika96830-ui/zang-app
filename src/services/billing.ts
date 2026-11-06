@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
 
-export type BillingPlan = "freelance" | "team";
+export type BillingPlan = "freelance";
 
 export interface MonthlyRevenueMetric {
   month: string;
@@ -65,4 +65,10 @@ export async function loadOwnerRevenue(): Promise<OwnerRevenue> {
     throw new BillingRequestError("Revenue response is incomplete");
   }
   return data as OwnerRevenue;
+}
+
+export async function openCustomerPortal(): Promise<string> {
+  const { data, error } = await supabase.functions.invoke("customer-portal", { body: {} });
+  if (error || typeof data?.url !== "string") throw new BillingRequestError("Subscription management is unavailable");
+  return data.url;
 }

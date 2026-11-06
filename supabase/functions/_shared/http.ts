@@ -10,7 +10,7 @@ export function corsHeaders(origin: string | null): Record<string, string> | nul
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  const appBaseUrl = Deno.env.get("APP_BASE_URL");
+  const appBaseUrl = (Deno.env.get("APP_BASE_URL") || "https://seyra-chi.vercel.app");
   if (appBaseUrl) {
     try {
       configuredOrigins.push(new URL(appBaseUrl).origin);
@@ -37,7 +37,7 @@ export function jsonResponse(
 }
 
 export function appBaseUrl(): URL | null {
-  const value = Deno.env.get("APP_BASE_URL");
+  const value = (Deno.env.get("APP_BASE_URL") || "https://seyra-chi.vercel.app");
   if (!value) return null;
   try {
     const url = new URL(value);

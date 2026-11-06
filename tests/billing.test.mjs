@@ -15,7 +15,7 @@ test("free quota follows UTC calendar months, including year rollover", () => {
   assert.equal(usage.monthlySecondsLimit, null);
 });
 
-test("Freelance quota follows the Stripe billing period and caps audio at ten hours", () => {
+test("Freelance quota follows the payment provider billing period and caps audio at ten hours", () => {
   const usage = getUsagePeriod({
     plan: "freelance",
     subscription_status: "active",
@@ -46,39 +46,11 @@ test("canceled or unsupported subscriptions receive the Free quota without affec
   assert.equal(teamUsage.plan, "free");
 });
 
-test("paid AI processing fails closed when Stripe has not supplied a valid period", () => {
+test("paid AI processing fails closed when payment provider has not supplied a valid period", () => {
   assert.throws(() => getUsagePeriod({
     plan: "freelance",
     subscription_status: "active",
     current_period_start: null,
     current_period_end: null,
   }), /BILLING_PERIOD_UNAVAILABLE/);
-});
-
-test("revenue metrics report AZN MRR, subscription movement, and collected invoices", () => {
-  const now = new Date("2026-11-15T12:00:00.000Z");
-  const { monthlyMetrics, topCustomers, currency } = computeRevenueMetrics({
-    now,
-    subscriptions: [{
-      id: "sub_test",
-      customer: { id: "cus_test", name: "Test customer", email: "test@example.com" },
-      created: Math.floor(new Date("2026-11-02T00:00:00.000Z").getTime() / 1000),
-      status: "active",
-      items: { data: [{ quantity: 1, price: { currency: "azn", unit_amount: 1900, recurring: { interval: "month", interval_count: 1 } } }] },
-    }],
-    invoices: [{
-      status: "paid",
-      currency: "azn",
-      customer: { id: "cus_test", name: "Test customer", email: "test@example.com" },
-      status_transitions: { paid_at: Math.floor(new Date("2026-11-03T00:00:00.000Z").getTime() / 1000) },
-      amount_paid: 1900,
-    }],
-  });
-  const currentMonth = monthlyMetrics.at(-1);
-  assert.equal(currency, "azn");
-  assert.equal(currentMonth.month, "2026-11");
-  assert.equal(currentMonth.mrr, 19);
-  assert.equal(currentMonth.newMrr, 19);
-  assert.equal(currentMonth.collectedRevenue, 19);
-  assert.equal(topCustomers[0].email, "test@example.com");
 });

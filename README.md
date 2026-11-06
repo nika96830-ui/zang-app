@@ -10,12 +10,12 @@ Languages: AZ | EN | TR | RU. Prices in AZN.
 2. Run `supabase-schema.sql` in Supabase SQL Editor, then apply the migrations
    in `supabase/migrations/` in order.
 3. Deploy Edge Functions `process-meeting`, `export-tasks`, and the billing
-   functions described in `docs/STRIPE.md` to a development Supabase project.
-4. Set `OPENAI_API_KEY` and Stripe test-mode values in Supabase Secrets (never
+   functions described in `docs/LEMON_SQUEEZY.md` to a development Supabase project.
+4. Set `OPENAI_API_KEY` and Lemon Squeezy test-mode values in Supabase Secrets (never
    in the client or Git).
 
 Launch limits: Free accounts get 5 AI-processed meetings per UTC calendar
-month; Freelance includes up to 10 hours per user per Stripe billing period.
+month; Freelance includes up to 10 hours per user per paid billing period.
 Team checkout stays hidden until seat management is implemented and tested.
 
 ```bash

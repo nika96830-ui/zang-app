@@ -25,7 +25,6 @@ export default function App() {
   const hideNav =
     location.pathname.startsWith('/meeting/') ||
     !isAuthenticated ||
-    location.pathname === '/' ||
     location.pathname.startsWith('/auth');
 
   if (loading) {

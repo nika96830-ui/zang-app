@@ -18,6 +18,7 @@ export function getUsagePeriod(profile, now = new Date()) {
       !periodEnd ||
       !Number.isFinite(periodStart.getTime()) ||
       !Number.isFinite(periodEnd.getTime()) ||
+      periodStart > now ||
       periodEnd <= periodStart ||
       periodEnd <= now
     ) {

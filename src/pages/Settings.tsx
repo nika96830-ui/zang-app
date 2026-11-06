@@ -6,12 +6,14 @@ import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { useI18n } from "../i18n/I18nProvider";
 import type { Theme } from "../types";
 import { supabase } from "../lib/supabase";
-import { BillingRequestError, checkRevenueOwner, startCheckout, type BillingPlan } from "../services/billing";
+import { BillingRequestError, checkRevenueOwner, startCheckout, openCustomerPortal, type BillingPlan } from "../services/billing";
 
 interface BillingProfile {
   plan: string | null;
   subscription_status: string | null;
   current_period_end: string | null;
+  lemon_subscription_id: string | null;
+  monthly_audio_limit_seconds: number;
 }
 
 export function SettingsPage() {
@@ -32,8 +34,9 @@ export function SettingsPage() {
       setLoadingProfile(false);
       return () => { active = false; };
     }
-    Promise.all([
-      supabase.from("profiles").select("plan, subscription_status, current_period_end").eq("id", user.id).maybeSingle(),
+    let attempts = 0;
+    const load = () => Promise.all([
+      supabase.from("profiles").select("plan, subscription_status, current_period_end, lemon_subscription_id, monthly_audio_limit_seconds").eq("id", user.id).maybeSingle(),
       checkRevenueOwner(),
     ]).then(([profileResult, owner]) => {
       if (!active) return;
@@ -43,8 +46,10 @@ export function SettingsPage() {
     }).catch(() => {
       if (active) setLoadingProfile(false);
     });
-    return () => { active = false; };
-  }, [user]);
+    void load();
+    const timer = searchParams.get("checkout") === "success" ? window.setInterval(() => { if (++attempts <= 20) void load(); else window.clearInterval(timer); }, 3000) : undefined;
+    return () => { active = false; if (timer) window.clearInterval(timer); };
+  }, [user, searchParams]);
 
   const startPlanCheckout = async (plan: BillingPlan, quantity = 1) => {
     setBusyPlan(plan);
@@ -63,8 +68,15 @@ export function SettingsPage() {
     }
   };
 
+  const manageSubscription = async () => {
+    setBusyPlan("freelance");
+    setCheckoutError("");
+    try { window.location.assign(await openCustomerPortal()); }
+    catch { setCheckoutError(t.settings.checkoutError); setBusyPlan(null); }
+  };
+
   const checkoutState = searchParams.get("checkout");
-  const paid = profile?.subscription_status === "active" || profile?.subscription_status === "trialing";
+  const paid = ["active", "trialing"].includes(profile?.subscription_status || "") && !!profile?.current_period_end && Date.parse(profile.current_period_end) > Date.now();
   const planName = profile?.plan === "team" ? t.settings.planTeam : profile?.plan === "freelance" ? t.settings.planFreelance : t.settings.freePlan;
 
   return (
@@ -91,7 +103,9 @@ export function SettingsPage() {
 
       <section className="billing-section" style={{ marginBottom: 24 }}>
         <h2>{t.settings.payment}</h2>
+        <p className="billing-notice">{t.settings.testPaymentNotice}</p>
         <p className="billing-hint">{t.settings.paymentHint}</p>
+        <p className="billing-hint">{t.settings.currencyNotice}</p>
         {checkoutState === "success" && <p className="billing-notice" role="status">{t.settings.checkoutSuccess}</p>}
         {checkoutState === "canceled" && <p className="billing-notice" role="status">{t.settings.checkoutCanceled}</p>}
         {checkoutError && <p className="billing-error" role="alert">{checkoutError}</p>}
@@ -99,6 +113,8 @@ export function SettingsPage() {
           <span>{t.settings.subscriptionStatus}</span>
           <strong>{loadingProfile ? t.loading : planName}</strong>
           <small>{paid ? `${t.settings.planActive}${profile?.current_period_end ? ` · ${new Date(profile.current_period_end).toLocaleDateString()}` : ""}` : t.settings.inactiveSubscription}</small>
+          {profile?.lemon_subscription_id && <button className="btn btn-secondary" disabled={!!busyPlan} onClick={() => void manageSubscription()}>{t.settings.manageSubscription}</button>}
+          {paid && <small>{profile?.monthly_audio_limit_seconds ?? 36000} s · 10 h</small>}
           {!loadingProfile && <small>{paid ? t.settings.planDesc : t.settings.freePlanDesc}</small>}
         </div>
         {!paid && (
