@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - perf/lazy-route-chunks-2026-11-12
+      - feat/lemon-squeezy-release
   pull_request:
     branches:
       - feat/lemon-squeezy-release
@@ -28,4 +29,4 @@ jobs:
           cat chunks.txt >> "$GITHUB_STEP_SUMMARY"
           echo "JS_CHUNKS=$(find dist/assets -name '*.js' | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           test "$(find dist/assets -name '*.js' | wc -l)" -gt 1
-          test "$(find dist/assets -name '*.js' -printf '%s\n' | sort -nr | head -1)" -lt 580608
+          test "$(find dist/assets -name '*.js' -printf '%s\n' | sort -nr | head -1)" -lt 512000
