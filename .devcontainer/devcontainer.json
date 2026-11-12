@@ -1,0 +1,9 @@
+{
+  "name": "ZANG — Node 22 / Vite",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "postCreateCommand": "node scripts/configure-environment.mjs && npm ci --ignore-scripts",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "ZANG Vite preview", "onAutoForward": "notify" }
+  }
+}
