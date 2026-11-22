@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
@@ -131,6 +131,13 @@ const copy = {
 
 type Lang = keyof typeof copy;
 
+const footerLabels = {
+  ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат', contact: 'Контакты' },
+  az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma', contact: 'Əlaqə' },
+  en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund', contact: 'Contact' },
+  tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade', contact: 'İletişim' },
+} as const;
+
 export function LandingPage() {
   const navigate = useNavigate();
   const { locale } = useI18n();
@@ -181,7 +188,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      <footer className="landing-footer">{c.foot}</footer>
+      <footer className="landing-footer">
+        <nav className="landing-footer-links">
+          <Link to="/terms">{footerLabels[lang].terms}</Link>
+          <Link to="/privacy">{footerLabels[lang].privacy}</Link>
+          <Link to="/refund">{footerLabels[lang].refund}</Link>
+          <a href="mailto:zamanovarasha@gmail.com">{footerLabels[lang].contact}: zamanovarasha@gmail.com</a>
+        </nav>
+        <div>{c.foot}</div>
+      </footer>
     </div>
   );
 }

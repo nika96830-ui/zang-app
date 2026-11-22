@@ -93,3 +93,12 @@ button { font-family: inherit; cursor: pointer; }
 .price-card .price { font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 0 0 8px; }
 .price-card p { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .landing-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-top: 8px; }
+
+.landing-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-bottom: 8px; }
+.landing-footer-links a { color: var(--muted); text-decoration: underline; }
+.legal-page { max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; line-height: 1.6; }
+.legal-page h1 { font-size: 1.6rem; margin: 16px 0 4px; }
+.legal-page h2 { font-size: 1.1rem; margin: 24px 0 6px; }
+.legal-updated { color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
+.legal-back, .legal-links a { color: var(--text); }
+.legal-links { margin-top: 32px; color: var(--muted); font-size: 0.9rem; }
