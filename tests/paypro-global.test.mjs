@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parsePayProIpn, verifyPayProSignature } from '../supabase/functions/_shared/paypro-global.js';
+import { isValidPayProId } from '../supabase/functions/_shared/paypro-ids.js';
 
 const userId = '00000000-0000-4000-8000-000000000001';
 const fields = {
@@ -53,4 +54,25 @@ test('rejects test orders and non-processed paid order states', () => {
 test('maps refunds and subscription cancellation to non-active states', () => {
   assert.equal(parsePayProIpn({ ...fields, IPN_TYPE_NAME: 'OrderRefunded' }, { freelance: '1001' }, order).p_status, 'canceled');
   assert.equal(parsePayProIpn({ ...fields, IPN_TYPE_NAME: 'SubscriptionFinished' }, { freelance: '1001' }, order).p_status, 'expired');
+});
+
+test('accepts real positive decimal order/product identifiers and rejects malformed ones', () => {
+  for (const id of ['1', '12345', '1000001', '9007199254740991']) assert.equal(isValidPayProId(id), true, id);
+  for (const id of ['', '0', '-1', '12abc', '1.5', ' 12', '12 ', '9007199254740992', null, 12345]) {
+    assert.equal(isValidPayProId(id), false, String(id));
+  }
+});
+
+test('PayPro IPN retries keep a stable event ID while new renewal orders are distinct', () => {
+  const productIds = { freelance: '1001', team: '1002' };
+  const first = parsePayProIpn(fields, productIds, order);
+  const retried = parsePayProIpn({ ...fields }, productIds, { ...order });
+  assert.equal(first.p_event_id, retried.p_event_id);
+  const renewal = parsePayProIpn(
+    { ...fields, ORDER_ID: '12346', IPN_TYPE_ID: '6', IPN_TYPE_NAME: 'SubscriptionChargeSucceed' },
+    productIds,
+    { ...order, orderId: 12346 },
+  );
+  assert.notEqual(first.p_event_id, renewal.p_event_id);
+  assert.equal(renewal.p_status, 'active');
 });
