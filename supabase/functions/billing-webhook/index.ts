@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { parsePayProIpn, verifyPayProSignature } from '../_shared/paypro-global.js';
+import { isValidPayProId } from '../_shared/paypro-ids.js';
 
 async function fetchVerifiedOrder(orderId, vendorAccountId, apiSecretKey) {
   const response = await fetch('https://store.payproglobal.com/api/Orders/GetOrderDetails', {
@@ -39,7 +40,7 @@ serve(async (req) => {
   if (fields.TEST_MODE !== '0') {
     return new Response('Test orders are not accepted by production', { status: 202 });
   }
-  if (!/^\\d+$/.test(fields.ORDER_ID ?? '')) return new Response('Invalid order ID', { status: 400 });
+  if (!isValidPayProId(fields.ORDER_ID)) return new Response('Invalid order ID', { status: 400 });
 
   let verifiedOrder;
   let args;
