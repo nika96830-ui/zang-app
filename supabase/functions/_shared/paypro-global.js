@@ -17,22 +17,25 @@ export async function verifyPayProSignature(fields, validationKey) {
   return diff === 0;
 }
 
-function parseCustomFields(raw) {
-  if (!raw) return {};
-  const result = {};
-  for (const part of raw.split(',')) {
-    const i = part.indexOf('=');
-    if (i > 0) result[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
-  }
-  return result;
+function verifiedCustomField(order, key) {
+  const fields = Array.isArray(order?.customFields) ? order.customFields : [];
+  const item = fields.find((entry) => String(entry?.customFieldKey ?? '').toLowerCase() === key.toLowerCase());
+  return item?.customFieldValue ?? null;
 }
 
-export function parsePayProIpn(fields, products = {}) {
-  const productId = String(fields.PRODUCT_ID ?? '');
-  const plan = productId && productId === String(products.freelance ?? '') ? 'freelance'
-    : productId && productId === String(products.team ?? '') ? 'team' : null;
-  const custom = parseCustomFields(fields.ORDER_CUSTOM_FIELDS);
-  const userId = fields.USER_ID ?? custom['x-user-id'] ?? custom['x-supabase-user-id'];
+export function parsePayProIpn(fields, products = {}, verifiedOrder = null) {
+  if (!verifiedOrder || String(verifiedOrder.orderId ?? '') !== String(fields.ORDER_ID ?? '')) {
+    throw new Error('ORDER_NOT_VERIFIED');
+  }
+  const itemProductIds = Array.isArray(verifiedOrder.orderItems)
+    ? verifiedOrder.orderItems.map((item) => String(item?.productId ?? ''))
+    : [];
+  const verifiedProductIds = [String(verifiedOrder.mainProductId ?? ''), ...itemProductIds];
+  const plan = verifiedProductIds.includes(String(products.freelance ?? '')) && products.freelance
+    ? 'freelance'
+    : verifiedProductIds.includes(String(products.team ?? '')) && products.team ? 'team' : null;
+  const userId = verifiedCustomField(verifiedOrder, 'x-user-id') ??
+    verifiedCustomField(verifiedOrder, 'x-supabase-user-id');
   const eventId = fields.ORDER_ID && fields.IPN_TYPE_ID ? `ppg:${fields.ORDER_ID}:${fields.IPN_TYPE_ID}` : '';
   const type = String(fields.IPN_TYPE_NAME ?? '');
   const statuses = {
@@ -45,6 +48,10 @@ export function parsePayProIpn(fields, products = {}) {
   if (!plan || !userId || !eventId || !status) throw new Error('UNMAPPED_PAYPRO_EVENT');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
     throw new Error('INVALID_USER_ID');
+  }
+  if (verifiedOrder.isTestMode === true) throw new Error('TEST_ORDER');
+  if (status === 'active' && Number(verifiedOrder.orderStatusId) !== 5) {
+    throw new Error('ORDER_NOT_PROCESSED');
   }
   const nextCharge = fields.SUBSCRIPTION_NEXT_CHARGE_DATE ? new Date(fields.SUBSCRIPTION_NEXT_CHARGE_DATE) : null;
   const periodEnd = nextCharge && !Number.isNaN(nextCharge.getTime()) ? nextCharge : null;
