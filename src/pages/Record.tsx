@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mic, Square, Pause, Play } from 'lucide-react';
-import { processRecording } from '../services/ai';
+import { processRecording, UsageLimitError } from '../services/ai';
 import { hapticLight, hapticMedium, hapticHeavy, hapticSuccess, hapticError } from '../services/haptics';
 import { useI18n } from '../i18n/I18nProvider';
 
@@ -28,6 +28,8 @@ export function RecordPage() {
   const [seconds, setSeconds] = useState(0);
   const [processing, setProcessing] = useState(false);
   const [statusText, setStatusText] = useState('');
+  const [limitReached, setLimitReached] = useState(false);
+  const [quotaResetAt, setQuotaResetAt] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
@@ -73,6 +75,9 @@ export function RecordPage() {
       setIsRecording(true);
       setIsPaused(false);
       setSeconds(0);
+      setLimitReached(false);
+      setQuotaResetAt(null);
+      setStatusText('');
       await hapticLight();
     } catch (err) {
       console.error('Ошибка доступа к микрофону:', err);
@@ -115,7 +120,15 @@ export function RecordPage() {
           navigate('/meeting/' + result.meeting.id);
         } catch (err) {
           console.error('Ошибка AI-обработки:', err);
-          setStatusText(t.record.error);
+          if (err instanceof UsageLimitError) {
+            setLimitReached(true);
+            setQuotaResetAt(err.resetAt ?? null);
+            setStatusText('');
+          } else if (err instanceof Error && err.message === 'AUDIO_DURATION_UNAVAILABLE') {
+            setStatusText(t.record.durationUnavailable);
+          } else {
+            setStatusText(t.record.error);
+          }
           await hapticError();
         } finally {
           setProcessing(false);
@@ -131,8 +144,14 @@ export function RecordPage() {
     <div className="record-screen">
       <h1 style={{ fontSize: '1.5rem', color: 'var(--forest)', marginBottom: 8 }}>{t.record.title}</h1>
       <p style={{ color: 'var(--muted)', marginBottom: 40, maxWidth: 280 }}>
-        {processing ? statusText : t.record.hint}
+        {processing ? statusText : statusText && !limitReached ? statusText : t.record.hint}
       </p>
+      {limitReached && !processing && (
+        <div className="record-limit-alert" role="alert">
+          <strong>{t.record.limitReached}</strong>
+          {quotaResetAt && <span>{t.record.quotaResets} {new Date(quotaResetAt).toLocaleString(locale)}</span>}
+        </div>
+      )}
       
       <div style={{ fontSize: '2.8rem', fontFamily: 'Fraunces, serif', fontWeight: 600, marginBottom: 40 }}>
         {formatTime(seconds)}

@@ -102,3 +102,6 @@ button { font-family: inherit; cursor: pointer; }
 .legal-updated { color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
 .legal-back, .legal-links a { color: var(--text); }
 .legal-links { margin-top: 32px; color: var(--muted); font-size: 0.9rem; }
+
+.record-limit-alert { display: grid; justify-items: center; gap: 10px; max-width: 360px; padding: 16px; margin: -20px auto 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--text); text-align: center; }
+.record-limit-alert span { color: var(--muted); font-size: 0.84rem; }
