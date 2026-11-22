@@ -1,5 +1,0 @@
-import { withSupabase } from "npm:@supabase/server"
-SUPABASE_URL=https://pdtsjtzmuxggbxvypcis.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_CJJEL2BspCAM9zMyp-fvLA_nKm6d16v
-SUPABASE_SECRET_KEY=sb_secret_8rMDWX-trvBj2RBLYALqtQ_aAnh0YZX
-SUPABASE_JWKS_URL=https://pdtsjtzmuxggbxvypcis.supabase.co/auth/v1/.well-known/jwks.json
