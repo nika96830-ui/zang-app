@@ -1,73 +1,61 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-/** Stripe Price IDs (live) — ZANG Freelance 19 AZN / Team 39 AZN */
-const PRICE_IDS: Record<string, string> = {
-  freelance: 'price_1UKx5m2MY8fbDWVJZkLjrOuw',
-  team: 'price_1UKx5p2MY8fbDWVJSdDKzdKh',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: corsHeaders });
 
   try {
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
-    if (!stripeKey) throw new Error('STRIPE_SECRET_KEY not set');
-
-    const authHeader = req.headers.get('Authorization') || '';
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const checkoutBase = Deno.env.get('PAYPRO_CHECKOUT_BASE_URL');
+    if (!supabaseUrl || !anonKey || !checkoutBase) {
+      return new Response(JSON.stringify({ error: 'Checkout is not configured' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const { plan = 'freelance', successUrl, cancelUrl } = await req.json();
-    const priceId = PRICE_IDS[plan];
-    if (!priceId) throw new Error('Unknown plan. Use freelance or team');
-
-    const stripe = new Stripe(stripeKey, {
-      apiVersion: '2023-10-16',
-      httpClient: Stripe.createFetchHttpClient(),
+    const supabase = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
 
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer_email: user.email,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: successUrl || 'https://seyra-chi.vercel.app/?paid=1',
-      cancel_url: cancelUrl || 'https://seyra-chi.vercel.app/?canceled=1',
-      metadata: {
-        supabase_user_id: user.id,
-        plan,
-      },
-      subscription_data: {
-        metadata: {
-          supabase_user_id: user.id,
-          plan,
-        },
-      },
-    });
+    const body = await req.json().catch(() => ({}));
+    const plan = body?.plan ?? 'freelance';
+    if (plan !== 'freelance' && plan !== 'team') {
+      return new Response(JSON.stringify({ error: 'Unsupported plan' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const productId = Deno.env.get(plan === 'freelance' ? 'PAYPRO_PRODUCT_ID_FREELANCE' : 'PAYPRO_PRODUCT_ID_TEAM');
+    if (!productId || !/^\\d+$/.test(productId)) {
+      return new Response(JSON.stringify({ error: 'Selected plan is not configured' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const url = new URL(checkoutBase);
+    url.searchParams.set('products[1][ID]', productId);
+    url.searchParams.set('x-user-id', user.id);
+    url.searchParams.set('email', user.email ?? '');
+    return new Response(JSON.stringify({ url: url.toString() }), {
+      status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  } catch {
+    return new Response(JSON.stringify({ error: 'Unable to create checkout link' }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 });
