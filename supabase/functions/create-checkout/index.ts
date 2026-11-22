@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isValidPayProId } from '../_shared/paypro-ids.js';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -40,7 +41,7 @@ serve(async (req) => {
     }
 
     const productId = Deno.env.get(plan === 'freelance' ? 'PAYPRO_PRODUCT_ID_FREELANCE' : 'PAYPRO_PRODUCT_ID_TEAM');
-    if (!productId || !/^\\d+$/.test(productId)) {
+    if (!productId || !isValidPayProId(productId)) {
       return new Response(JSON.stringify({ error: 'Selected plan is not configured' }), {
         status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
