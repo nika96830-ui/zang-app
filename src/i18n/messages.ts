@@ -33,6 +33,8 @@ const ru = {
     title: 'Новая запись', hint: 'Нажмите кнопку, чтобы начать запись', processing: 'Загрузка и обработка…', done: 'Готово!',
     error: 'Ошибка обработки', pause: 'Пауза', recording: 'Идёт запись…', startAria: 'Начать запись',
     stopAria: 'Остановить запись', micDenied: 'Нет доступа к микрофону.',
+    limitReached: 'Вы достигли месячного лимита ИИ-обработки.', quotaResets: 'Лимит обновится:',
+    durationUnavailable: 'Не удалось определить длительность аудио. Обработка не началась; попробуйте записать встречу ещё раз.',
   },
   settings: {
     title: 'Настройки', account: 'Аккаунт', userFallback: 'Пользователь', language: 'Язык', theme: 'Тема',
@@ -77,6 +79,8 @@ const az: Messages = {
   record: {
     ...ru.record, title: 'Yeni yazı', hint: 'Yazıya başlamaq üçün düyməyə basın', recording: 'Yazılır…',
     startAria: 'Yazıya başla', stopAria: 'Yazını dayandır', micDenied: 'Mikrofona giriş yoxdur.',
+    limitReached: 'Aylıq süni intellekt emalı limitinizə çatmısınız.', quotaResets: 'Limit yenilənəcək:',
+    durationUnavailable: 'Audionun müddətini müəyyən etmək olmadı. Emal başlamadı; görüşü yenidən yazın.',
   },
   settings: {
     ...ru.settings, title: 'Parametrlər', language: 'Dil', theme: 'Mövzu', light: 'İşıqlı', dark: 'Qaranlıq',
@@ -111,6 +115,8 @@ const en: Messages = {
   record: {
     ...ru.record, title: 'New recording', hint: 'Tap the button to record', recording: 'Recording…',
     startAria: 'Start recording', stopAria: 'Stop recording', micDenied: 'No microphone access.',
+    limitReached: 'You reached your monthly AI-processing limit.', quotaResets: 'Quota resets:',
+    durationUnavailable: 'Could not verify the audio duration. Processing did not start; please record the meeting again.',
   },
   settings: {
     ...ru.settings, title: 'Settings', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark',
@@ -147,6 +153,8 @@ const tr: Messages = {
   },
   record: {
     ...ru.record, title: 'Yeni kayıt', recording: 'Kayıt yapılıyor…', startAria: 'Kaydı başlat', stopAria: 'Kaydı durdur',
+    limitReached: 'Aylık yapay zeka işleme sınırınıza ulaştınız.', quotaResets: 'Kota sıfırlanır:',
+    durationUnavailable: 'Ses süresi doğrulanamadı. İşlem başlamadı; lütfen toplantıyı yeniden kaydedin.',
   },
   settings: {
     ...ru.settings, title: 'Ayarlar', language: 'Dil', theme: 'Tema', light: 'Açık', dark: 'Koyu', logout: 'Çıkış',
