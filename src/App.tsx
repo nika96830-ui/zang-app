@@ -7,6 +7,7 @@ import { RecordPage } from './pages/Record';
 import { SettingsPage } from './pages/Settings';
 import { AuthPage } from './pages/Auth';
 import { LandingPage } from './pages/Landing';
+import { LegalPage } from './pages/Legal';
 import { useOffline } from './hooks/useOffline';
 import { useTheme } from './hooks/useTheme';
 import { useAuth } from './hooks/useAuth';
@@ -42,6 +43,9 @@ export default function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/terms" element={<LegalPage doc="terms" />} />
+            <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+            <Route path="/refund" element={<LegalPage doc="refund" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
@@ -57,6 +61,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<MeetingsPage meetings={meetings} />} />
           <Route path="/auth" element={<Navigate to="/" replace />} />
+          <Route path="/terms" element={<LegalPage doc="terms" />} />
+          <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+          <Route path="/refund" element={<LegalPage doc="refund" />} />
           <Route path="/meeting/:id" element={<MeetingDetailPage meetings={meetings} onToggleTask={toggleTask} />} />
           <Route path="/record" element={<RecordPage />} />
           <Route path="/settings" element={<SettingsPage />} />
