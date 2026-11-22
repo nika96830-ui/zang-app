@@ -1,2 +1,5 @@
 [functions.process-meeting]
 verify_jwt = true
+
+[functions.billing-webhook]
+verify_jwt = false
