@@ -16,6 +16,8 @@ This integration uses PayPro Global Hosted Checkout and IPN (webhook). Do not en
 Set these secrets in the target Supabase project (do not commit values):
 
 - `PAYPRO_VALIDATION_KEY`: PayPro Global Integration tab validation key.
+- `PAYPRO_VENDOR_ACCOUNT_ID`: numeric vendor account ID from Account settings → Business info.
+- `PAYPRO_API_SECRET_KEY`: private API secret key from Store settings → General settings → Integration tab.
 - `PAYPRO_CHECKOUT_BASE_URL`: the hosted checkout base URL generated/configured for the vendor account.
 - `PAYPRO_PRODUCT_ID_FREELANCE`: numeric PayPro product ID for Freelance.
 - `PAYPRO_PRODUCT_ID_TEAM`: numeric PayPro product ID for Team.
