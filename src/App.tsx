@@ -1,4 +1,5 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { BottomNav } from './components/BottomNav';
 import { Onboarding } from './components/Onboarding';
 import { MeetingsPage } from './pages/Meetings';
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        <Analytics />
       </div>
     );
   }
@@ -71,6 +73,7 @@ export default function App() {
         </Routes>
       </main>
       {!hideNav && <BottomNav />}
+      <Analytics />
     </div>
   );
 }
