@@ -8,19 +8,25 @@ OpenAI key only on Supabase Secrets — never in Vercel or the browser.
 |------|------|
 | `process-meeting` | Audio → Whisper → GPT minutes/tasks → DB |
 | `export-tasks` | CSV / Markdown export |
-| `create-checkout` | Stripe Checkout session (subscriptions) |
-| `stripe-webhook` | Stripe webhooks → update plan in profiles |
+| `create-checkout` | Sandbox-only Stripe Checkout preparation (disabled by default) |
+| `stripe-webhook` | Inactive pending signed subscription reconciliation |
 
 ## Deploy
+
+Verify the target project and migration history first. The processing function requires the
+additive atomic-admission migration and the existing reservation and claim RPCs. Test the
+migration and both functions with synthetic recordings before updating production.
+
+Set `ALLOWED_ORIGIN` to a comma-separated list of exact web origins when overriding the
+defaults. The defaults are `https://zang.phoyenix.com` and `https://seyra-chi.vercel.app`.
+Test deployments should configure only their own origin.
+
+Deploy the frontend that sends `meetingId` before enforcing the new export contract.
+Coordinate the frontend and function rollout so cached clients can reload the current app.
 
 ```bash
 npx supabase login
 npx supabase link --project-ref YOUR_REF
-npx supabase secrets set OPENAI_API_KEY=sk-...
-npx supabase secrets set STRIPE_SECRET_KEY=sk_...
-npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 npx supabase functions deploy process-meeting
 npx supabase functions deploy export-tasks
-npx supabase functions deploy create-checkout
-npx supabase functions deploy stripe-webhook
 ```

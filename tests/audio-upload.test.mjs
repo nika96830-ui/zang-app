@@ -25,7 +25,7 @@ test('server detects the real audio format and verifies duration before reservin
   const fn = source('supabase/functions/process-meeting/index.ts');
   assert.match(fn, /'audio\/mp4': 'm4a'/);
   assert.match(fn, /AUDIO_DURATION_UNAVAILABLE/);
-  assert.ok(fn.indexOf('audio_duration') < fn.indexOf("rpc('reserve_meeting_ai_usage'"));
+  assert.ok(fn.indexOf('audio_duration') < fn.indexOf("rpc('admit_meeting_ai_processing'"));
 });
 
 test('the limit message does not offer a purchase link until payments exist', () => {

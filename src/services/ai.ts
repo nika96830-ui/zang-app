@@ -23,11 +23,12 @@ export async function processRecording(
   if (userError || !user) throw new Error('AUTH_REQUIRED');
 
   if (audioBlob.size > 25 * 1024 * 1024) throw new Error('AUDIO_TOO_LARGE');
-  const mime = (audioBlob.type || 'audio/webm').split(';')[0].toLowerCase();
+  const declaredMime = (audioBlob.type || 'audio/webm').split(';')[0].toLowerCase();
+  const mime = ['audio/x-m4a', 'audio/m4a', 'video/mp4'].includes(declaredMime) ? 'audio/mp4' : declaredMime;
   const formats: Record<string,string> = { 'audio/webm':'webm','audio/mp4':'m4a','audio/aac':'aac','audio/ogg':'ogg','audio/wav':'wav','audio/x-wav':'wav','audio/mpeg':'mp3' };
   const extension = formats[mime];
   if (!extension) throw new Error('UNSUPPORTED_AUDIO_TYPE');
-  const audioPath = `${user.id}/${Date.now()}.${extension}`;
+  const audioPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('recordings')
     .upload(audioPath, audioBlob, { contentType: mime, upsert: false });
@@ -41,18 +42,22 @@ export async function processRecording(
   if (insertError) throw new Error('SAVE_FAILED');
 
   const { data, error } = await supabase.functions.invoke('process-meeting', {
-    body: { meetingId: meetingRow.id, language },
+    body: { meetingId: meetingRow.id, language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
   });
 
   if (error || data?.error) {
-    await supabase.from('meetings').update({ status: 'failed' }).eq('id', meetingRow.id);
     let errorCode = data?.code;
     let resetAt = data?.resetAt;
     const response = (error as { context?: Response } | null)?.context;
     if (response && typeof response.clone === 'function') {
       const payload = await response.clone().json().catch(() => null);
-      errorCode ||= payload?.code;
+      errorCode ||= payload?.code ?? payload?.error;
       resetAt ||= payload?.resetAt;
+    }
+    // The server owns processing status once a request is accepted. A network
+    // error or a duplicate response can arrive while the winning request runs.
+    if (['MONTHLY_MEETING_LIMIT_REACHED', 'MONTHLY_AUDIO_LIMIT_REACHED', 'AUDIO_DURATION_UNAVAILABLE', 'BILLING_PERIOD_UNAVAILABLE'].includes(errorCode)) {
+      await supabase.from('meetings').update({ status: 'failed' }).eq('id', meetingRow.id).eq('status', 'processing');
     }
     if (errorCode === 'MONTHLY_MEETING_LIMIT_REACHED' || errorCode === 'MONTHLY_AUDIO_LIMIT_REACHED') {
       throw new UsageLimitError(errorCode, resetAt);

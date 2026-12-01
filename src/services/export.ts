@@ -1,18 +1,17 @@
 import { supabase } from '../lib/supabase';
-import type { Task } from '../types';
 
 export type ExportResult = { success: boolean; message: string; content?: string };
 
-export async function exportToNotion(meetingTitle: string, tasks: Task[]) {
-  return exportTasks('csv', meetingTitle, tasks);
+export async function exportToNotion(meetingId: string) {
+  return exportTasks('csv', meetingId);
 }
-export async function exportToTrello(meetingTitle: string, tasks: Task[]) {
-  return exportTasks('markdown', meetingTitle, tasks);
+export async function exportToTrello(meetingId: string) {
+  return exportTasks('markdown', meetingId);
 }
 
-async function exportTasks(format: 'csv' | 'markdown', meetingTitle: string, tasks: Task[]): Promise<ExportResult> {
+async function exportTasks(format: 'csv' | 'markdown', meetingId: string): Promise<ExportResult> {
   const { data, error } = await supabase.functions.invoke('export-tasks', {
-    body: { format, meetingTitle, tasks },
+    body: { format, meetingId },
   });
   if (error || !data?.success) return { success: false, message: 'EXPORT_FAILED' };
   if (data.content) {
@@ -22,6 +21,7 @@ async function exportTasks(format: 'csv' | 'markdown', meetingTitle: string, tas
     a.href = url;
     a.download = format === 'csv' ? 'zang-tasks.csv' : 'zang-tasks.md';
     a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return data as ExportResult;
 }

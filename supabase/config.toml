@@ -3,3 +3,9 @@ verify_jwt = true
 
 [functions.billing-webhook]
 verify_jwt = false
+
+[functions.export-tasks]
+verify_jwt = true
+
+[functions.create-checkout]
+verify_jwt = true
