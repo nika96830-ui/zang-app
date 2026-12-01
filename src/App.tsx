@@ -16,18 +16,10 @@ import { usePushNotifications } from './hooks/usePushNotifications';
 import { useI18n } from './i18n/I18nProvider';
 
 export default function App() {
-  const { isOnline, meetings, toggleTask } = useOffline();
-  const { isAuthenticated, loading } = useAuth();
+  const { user, loading } = useAuth();
   const { t } = useI18n();
   useTheme();
   usePushNotifications();
-
-  const location = useLocation();
-  const hideNav =
-    location.pathname.startsWith('/meeting/') ||
-    !isAuthenticated ||
-    location.pathname === '/' ||
-    location.pathname.startsWith('/auth');
 
   if (loading) {
     return (
@@ -37,7 +29,7 @@ export default function App() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!user) {
     return (
       <div className="app-shell">
         <main className="app-content" style={{ paddingBottom: 0 }}>
@@ -55,9 +47,19 @@ export default function App() {
     );
   }
 
+  return <AuthenticatedApp key={user.id} userId={user.id} />;
+}
+
+function AuthenticatedApp({ userId }: { userId: string }) {
+  const { isOnline, meetings, addMeeting, toggleTask, syncError } = useOffline(userId);
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const hideNav = pathname.startsWith('/meeting/') || pathname === '/' || pathname.startsWith('/auth');
+
   return (
     <div className="app-shell">
       {!isOnline && <div className="offline-banner">{t.offlineBanner}</div>}
+      {syncError && <div className="offline-banner" role="alert">{t.errors.generic}</div>}
       <Onboarding />
       <main className="app-content">
         <Routes>
@@ -67,7 +69,7 @@ export default function App() {
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/refund" element={<LegalPage doc="refund" />} />
           <Route path="/meeting/:id" element={<MeetingDetailPage meetings={meetings} onToggleTask={toggleTask} />} />
-          <Route path="/record" element={<RecordPage />} />
+          <Route path="/record" element={<RecordPage onProcessed={addMeeting} />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

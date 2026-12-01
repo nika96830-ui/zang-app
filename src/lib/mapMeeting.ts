@@ -1,7 +1,7 @@
 import type { Meeting, MeetingStatus, Task } from '../types';
 
 export function mapStatus(status?: string): MeetingStatus {
-  if (status === 'processing' || status === 'recording') return status;
+  if (status === 'processing' || status === 'recording' || status === 'failed') return status;
   return 'ready';
 }
 
