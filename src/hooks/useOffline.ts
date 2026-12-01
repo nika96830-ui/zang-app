@@ -1,63 +1,73 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Meeting } from '../types';
-import { DEMO_MEETINGS } from '../data/demo';
-import { useAuth } from './useAuth';
 import { fetchMeetings, toggleTaskRemote } from '../services/meetings';
 
-const CACHE_KEY = 'zang-meetings-cache';
+const LEGACY_CACHE_KEY = 'zang-meetings-cache';
 
-export function useOffline() {
-  const { isAuthenticated } = useAuth();
-  const [isOnline, setIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+// App keys the authenticated view by user ID. A session change starts with a
+// fresh component instance, even while a previous request is still in flight.
+export function useOffline(userId: string) {
+  const cacheKey = LEGACY_CACHE_KEY + ':' + userId;
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [syncError, setSyncError] = useState<'load' | 'save' | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>(() => {
     try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) return JSON.parse(cached) as Meeting[];
-    } catch {}
-    return [];
+      localStorage.removeItem(LEGACY_CACHE_KEY);
+      const stored = JSON.parse(localStorage.getItem(cacheKey) ?? '[]');
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
+    }
   });
+  const pendingTasks = useRef(new Set<string>());
 
   useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
-    window.addEventListener('online', goOnline);
-    window.addEventListener('offline', goOffline);
+    const update = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
     return () => {
-      window.removeEventListener('online', goOnline);
-      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
     };
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    fetchMeetings()
-      .then((rows) => setMeetings(rows.length ? rows : []))
-      .catch(() => { if (!meetings.length) setMeetings(DEMO_MEETINGS); });
-  }, [isAuthenticated]);
+    if (!isOnline) return;
+    let active = true;
+    fetchMeetings(userId).then((rows) => {
+      if (!active) return;
+      setMeetings(rows);
+      setSyncError(null);
+    }).catch(() => {
+      if (active) setSyncError('load');
+    });
+    return () => { active = false; };
+  }, [isOnline, userId]);
 
   useEffect(() => {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(meetings)); } catch {}
-  }, [meetings]);
+    try { localStorage.setItem(cacheKey, JSON.stringify(meetings)); } catch {}
+  }, [cacheKey, meetings]);
 
-  const updateMeeting = (id: string, patch: Partial<Meeting>) => {
-    setMeetings((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  const addMeeting = (meeting: Meeting) => {
+    setMeetings((previous) => [meeting, ...previous.filter(({ id }) => id !== meeting.id)]);
   };
 
-  const toggleTask = (meetingId: string, taskId: string) => {
-    let nextDone = false;
-    setMeetings((prev) => prev.map((m) => {
-      if (m.id !== meetingId) return m;
-      return {
-        ...m,
-        tasks: m.tasks.map((t) => {
-          if (t.id !== taskId) return t;
-          nextDone = !t.done;
-          return { ...t, done: nextDone };
-        }),
-      };
-    }));
-    toggleTaskRemote(taskId, nextDone).catch(() => {});
+  const toggleTask = async (meetingId: string, taskId: string) => {
+    const task = meetings.find(({ id }) => id === meetingId)?.tasks.find(({ id }) => id === taskId);
+    if (!task || pendingTasks.current.has(taskId)) return;
+    pendingTasks.current.add(taskId);
+    try {
+      await toggleTaskRemote(userId, meetingId, taskId, !task.done);
+      setMeetings((previous) => previous.map((meeting) => meeting.id === meetingId ? {
+        ...meeting, tasks: meeting.tasks.map((item) => item.id === taskId ? { ...item, done: !task.done } : item),
+      } : meeting));
+      setSyncError(null);
+    } catch {
+      setSyncError('save');
+    } finally {
+      pendingTasks.current.delete(taskId);
+    }
   };
 
-  return { isOnline, meetings, setMeetings, updateMeeting, toggleTask };
+  return { isOnline, meetings, addMeeting, toggleTask, syncError };
 }

@@ -19,6 +19,8 @@ export function MeetingCard({ meeting }: { meeting: Meeting }) {
         <h3 style={{ fontSize: '1.05rem', color: 'var(--text)', flex: 1, paddingRight: 8 }}>{meeting.title}</h3>
         {meeting.status === 'processing' ? (
           <span className="badge badge-muted">{t.meetings.badgeProcessing}</span>
+        ) : meeting.status === 'failed' ? (
+          <span className="badge badge-muted">{t.record.error}</span>
         ) : (
           <span className="badge badge-success">{t.meetings.badgeReady}</span>
         )}

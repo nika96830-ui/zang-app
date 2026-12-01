@@ -8,6 +8,7 @@ interface Props { meetings: Meeting[]; }
 export function MeetingsPage({ meetings }: Props) {
   const { t } = useI18n();
   const ready = meetings.filter((m) => m.status === 'ready');
+  const failed = meetings.filter((m) => m.status === 'failed');
   const processing = meetings.filter((m) => m.status === 'processing');
   return (
     <div>
@@ -19,12 +20,13 @@ export function MeetingsPage({ meetings }: Props) {
             {processing.map((m) => <MeetingCard key={m.id} meeting={m} />)}
           </section>
         )}
+        {failed.map((m) => <MeetingCard key={m.id} meeting={m} />)}
         {ready.length > 0 ? (
           <section>
             <h2 style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{t.meetings.ready}</h2>
             {ready.map((m) => <MeetingCard key={m.id} meeting={m} />)}
           </section>
-        ) : (
+        ) : failed.length + processing.length === 0 && (
           <div className="empty-state">
             <List size={48} />
             <p>{t.meetings.emptyTitle}</p>

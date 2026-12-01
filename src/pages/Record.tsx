@@ -20,7 +20,7 @@ function getSupportedMimeType(): string {
   return '';
 }
 
-export function RecordPage() {
+export function RecordPage({ onProcessed }: { onProcessed: (meeting: import('../types').Meeting) => void }) {
   const navigate = useNavigate();
   const { t, locale } = useI18n();
   const [isRecording, setIsRecording] = useState(false);
@@ -117,6 +117,7 @@ export function RecordPage() {
           const result = await processRecording(blob, t.meetings.newMeeting, locale);
           await hapticSuccess();
           setStatusText(t.record.done);
+          onProcessed(result.meeting);
           navigate('/meeting/' + result.meeting.id);
         } catch (err) {
           console.error('Ошибка AI-обработки:', err);

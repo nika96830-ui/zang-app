@@ -1,86 +1,52 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { corsFor } from '../_shared/cors.js';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function csvCell(value: string | null) {
+  const text = value ?? '';
+  const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+serve(async (request) => {
+  const cors = corsFor(request, Deno.env.get('ALLOWED_ORIGIN'));
+  const json = (body: object, status = 200) => Response.json(body, { status, headers: cors.headers });
+  if (!cors.allowed) return json({ success: false }, 403);
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.headers });
+  if (request.method !== 'POST') return json({ success: false }, 405);
+  const token = request.headers.get('Authorization');
+  if (!token || !/^Bearer\s+\S+$/i.test(token)) return json({ success: false }, 401);
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ success: false, message: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    const url = Deno.env.get('SUPABASE_URL');
+    const keyMap = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
+    const key = keyMap ? JSON.parse(keyMap).default : Deno.env.get('SUPABASE_ANON_KEY');
+    if (!url || !key) return json({ success: false }, 503);
+    const db = createClient(url, key, { global: { headers: { Authorization: token } } });
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) return json({ success: false }, 401);
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ success: false, message: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    const body = await request.json().catch(() => null);
+    if (typeof body?.meetingId !== 'string') return json({ success: false }, 400);
+    const { data: meeting, error: meetingError } = await db.from('meetings').select('title')
+      .eq('id', body.meetingId).eq('user_id', user.id).maybeSingle();
+    if (meetingError) throw meetingError;
+    if (!meeting) return json({ success: false }, 404);
+    const { data: tasks, error } = await db.from('tasks').select('title, assignee, due_date, completed')
+      .eq('meeting_id', body.meetingId).eq('user_id', user.id).order('created_at');
+    if (error) throw error;
+    if (!tasks?.length) return json({ success: false }, 400);
 
-    const body = await req.json();
     const format = body.format === 'markdown' ? 'markdown' : 'csv';
-    let tasks = body.tasks || [];
-
-    if (body.meetingId && (!tasks || !tasks.length)) {
-      const { data } = await userClient
-        .from('tasks')
-        .select('title, assignee, due_date, completed')
-        .eq('meeting_id', body.meetingId);
-      tasks = data || [];
-    }
-
-    if (!tasks.length) {
-      return new Response(JSON.stringify({ success: false, message: 'No tasks' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    let content = '';
-    if (format === 'csv') {
-      content =
-        'Task,Assignee,Deadline,Done\n' +
-        tasks
-          .map(
-            (t: any) =>
-              `"${String(t.title || '').replace(/"/g, '""')}","${t.assignee || ''}","${t.due_date || t.deadline || ''}","${t.completed ? 'yes' : 'no'}"`,
-          )
-          .join('\n');
-    } else {
-      const heading = body.meetingTitle ? `# ${body.meetingTitle}\n\n` : '';
-      content =
-        heading +
-        tasks
-          .map(
-            (t: any) =>
-              `- [${t.completed ? 'x' : ' '}] ${t.title || ''}${t.assignee ? ` (@${t.assignee})` : ''}${t.due_date ? ` — ${t.due_date}` : ''}`,
-          )
-          .join('\n');
-    }
-
-    return new Response(JSON.stringify({ success: true, content, format }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ success: false, message: err?.message || 'Error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    const content = format === 'markdown'
+      ? '# ' + meeting.title + '\n\n' + tasks.map((task) =>
+          '- [' + (task.completed ? 'x' : ' ') + '] ' + task.title +
+          (task.assignee ? ' (@' + task.assignee + ')' : '') +
+          (task.due_date ? ' — ' + task.due_date : '')).join('\n')
+      : 'Task,Assignee,Deadline,Done\r\n' + tasks.map((task) =>
+          [task.title, task.assignee, task.due_date, task.completed ? 'yes' : 'no'].map(csvCell).join(',')).join('\r\n');
+    return json({ success: true, content, format });
+  } catch {
+    return json({ success: false }, 500);
   }
 });
