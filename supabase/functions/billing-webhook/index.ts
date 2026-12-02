@@ -24,7 +24,7 @@ serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return new Response('Server configuration is missing', { status: 500 });
   const admin = createClient(url, key);
-  const { data, error } = await admin.rpc('apply_subscription_event', args);
+  const { data, error } = await admin.rpc('apply_ordered_subscription_event', args);
   if (error) return new Response('Could not apply event', { status: 500 });
   return new Response(JSON.stringify({ applied: data === true }), { headers: { 'Content-Type': 'application/json' } });
 });

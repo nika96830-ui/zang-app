@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { normalizeSubscriptionEvent, verifyHmacSha256Hex } from '../supabase/functions/_shared/billing-events.js';
 
 const good = { provider: 'p', eventId: 'e1', eventType: 'subscription_created', userId: '00000000-0000-4000-8000-000000000001',
-  plan: 'freelance', status: 'active', periodStart: '2026-11-12T10:00:00Z', periodEnd: '2026-12-12T10:00:00Z' };
+  plan: 'freelance', status: 'active', subscriptionId:'sub_test', occurredAt:'2026-11-12T10:00:00Z', periodStart: '2026-11-12T10:00:00Z', periodEnd: '2026-12-12T10:00:00Z' };
 
 test('normalizes a valid paid event', () => {
   const a = normalizeSubscriptionEvent(good);
@@ -27,6 +27,14 @@ test('HMAC check accepts the right signature and rejects wrong or malformed ones
 test('webhook skeleton never trusts unsigned requests and stays inert without a configured adapter', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../supabase/functions/billing-webhook/index.ts', import.meta.url), 'utf8');
-  assert.ok(src.indexOf('verifyHmacSha256Hex(secret') < src.indexOf("rpc('apply_subscription_event'"));
+  assert.ok(src.indexOf('verifyHmacSha256Hex(secret') < src.indexOf("rpc('apply_ordered_subscription_event'"));
   assert.match(src, /status: 501/);
+});
+
+test('ordered provider adapter requires event timestamp and subscription identity', () => {
+  assert.throws(()=>normalizeSubscriptionEvent({...good,occurredAt:undefined}),/occurredAt/);
+  assert.throws(()=>normalizeSubscriptionEvent({...good,subscriptionId:''}),/subscriptionId/);
+  const args=normalizeSubscriptionEvent(good);
+  assert.equal(args.p_occurred_at,'2026-11-12T10:00:00.000Z');
+  assert.equal(args.p_subscription_id,'sub_test');
 });
