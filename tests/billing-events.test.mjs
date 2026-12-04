@@ -28,7 +28,8 @@ test('webhook skeleton never trusts unsigned requests and stays inert without a 
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../supabase/functions/billing-webhook/index.ts', import.meta.url), 'utf8');
   assert.ok(src.indexOf('verifyHmacSha256Hex(secret') < src.indexOf("rpc('apply_ordered_subscription_event'"));
-  assert.match(src, /status: 501/);
+  assert.match(src, /if \(!secret\).*status: 503/);
+  assert.match(src, /msg === 'NOT_CONFIGURED' \? 501 : 400/);
 });
 
 test('ordered provider adapter requires event timestamp and subscription identity', () => {
