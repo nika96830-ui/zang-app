@@ -2,7 +2,7 @@
 
 AI meeting assistant: record, transcribe, summarize, tasks.
 
-Languages: AZ | EN | TR | RU. Prices in AZN.
+Languages: AZ | EN | TR | RU | DE. Prices in AZN. See [billing requirements](docs/BILLING.md).
 
 ## Setup
 

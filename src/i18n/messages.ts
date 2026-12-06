@@ -39,7 +39,7 @@ const ru = {
   settings: {
     title: 'Настройки', account: 'Аккаунт', userFallback: 'Пользователь', language: 'Язык', theme: 'Тема',
     light: 'Светлая', dark: 'Тёмная', system: 'Системная', plan: 'Тариф', planFreelance: 'Фриланс',
-    planPrice: '19 ₼ / месяц', planTeam: 'Команда', planTeamPrice: '39 ₼ / место / месяц', planActive: 'Активен',
+    planPrice: '19 ₼ / месяц', planTeam: 'Команда', planTeamPrice: '59 ₼ / месяц', planActive: 'Активен',
     planDesc: 'До 10 часов записи · Авто-протоколы · Экспорт', changePlan: 'Сменить тариф', payment: 'Оплата',
     paymentHint: 'Оплата подключается отдельно.', privacy: 'Конфиденциальность', nda: 'NDA и обработка данных',
     ndaHint: 'Мы не обучаем модели на ваших записях', logout: 'Выйти', version: 'ZANG · v1.0.0 · 2026',
@@ -163,5 +163,125 @@ const tr: Messages = {
   notify: { protocolReadyTitle: 'ZANG', protocolReadyBody: 'Toplantı tutanağınız hazır!' },
 };
 
-export const DICTS: Record<Locale, Messages> = { az, en, tr, ru };
+const de: Messages = {
+  "appName": "ZANG",
+  "loading": "Wird geladen…",
+  "offlineBanner": "Offline · Gespeicherte Besprechungen werden angezeigt",
+  "nav": {
+    "meetings": "Besprechungen",
+    "record": "Aufnahme",
+    "more": "Mehr"
+  },
+  "auth": {
+    "loginTitle": "Melden Sie sich an",
+    "registerTitle": "Erstellen Sie ein Konto",
+    "name": "Name",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "noAccount": "Noch kein Konto? Registrieren",
+    "hasAccount": "Bereits ein Konto? Anmelden",
+    "error": "Anmeldung fehlgeschlagen",
+    "needAuth": "Sie sind nicht angemeldet"
+  },
+  "onboarding": {
+    "skip": "Überspringen",
+    "next": "Weiter",
+    "start": "Loslegen",
+    "s1Title": "Besprechungen aufzeichnen",
+    "s1Text": "Sprachaufnahme oder Online-Gespräch: ZANG speichert den Ton und erstellt ein Protokoll.",
+    "s2Title": "Aufgaben sofort erhalten",
+    "s2Text": "Die KI erkennt Vereinbarungen, Zuständigkeiten und Fristen automatisch.",
+    "s3Title": "Ihre Daten sind geschützt",
+    "s3Text": "Aufnahmen werden nicht zum Training öffentlicher Modelle verwendet."
+  },
+  "meetings": {
+    "title": "Besprechungen",
+    "processing": "In Bearbeitung",
+    "ready": "Fertige Protokolle",
+    "emptyTitle": "Noch keine fertigen Besprechungen",
+    "emptyHint": "Zeichnen Sie Ihre erste Besprechung unter „Aufnahme“ auf.",
+    "badgeProcessing": "In Bearbeitung…",
+    "badgeReady": "Fertig",
+    "today": "Heute",
+    "tasksCount": "{open} Aufgaben · {done} erledigt",
+    "newMeeting": "Neue Besprechung"
+  },
+  "meeting": {
+    "back": "Zurück",
+    "notFound": "Besprechung nicht gefunden",
+    "protocol": "Protokoll",
+    "tasks": "Aufgaben",
+    "noTasks": "Keine Aufgaben",
+    "transcript": "Transkript",
+    "processingTitle": "Die KI verarbeitet die Aufnahme…",
+    "processingHint": "Normalerweise 1–2 Minuten.",
+    "exportTitle": "Aufgaben exportieren",
+    "exportNotion": "Nach Notion exportieren",
+    "exportTrello": "Nach Trello exportieren",
+    "exporting": "Export läuft…",
+    "noExportTasks": "Keine Aufgaben zum Exportieren"
+  },
+  "record": {
+    "title": "Neue Aufnahme",
+    "hint": "Tippen Sie auf die Schaltfläche, um die Aufnahme zu starten.",
+    "processing": "Wird hochgeladen und verarbeitet…",
+    "done": "Fertig!",
+    "error": "Verarbeitung fehlgeschlagen",
+    "pause": "Pause",
+    "recording": "Aufnahme läuft…",
+    "startAria": "Aufnahme starten",
+    "stopAria": "Aufnahme beenden",
+    "micDenied": "Kein Zugriff auf das Mikrofon.",
+    "limitReached": "Sie haben Ihr monatliches KI-Verarbeitungslimit erreicht.",
+    "quotaResets": "Das Kontingent wird zurückgesetzt am:",
+    "durationUnavailable": "Die Audiodauer konnte nicht ermittelt werden. Die Verarbeitung wurde nicht gestartet. Bitte zeichnen Sie die Besprechung erneut auf."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "account": "Konto",
+    "userFallback": "Benutzer",
+    "language": "Sprache",
+    "theme": "Erscheinungsbild",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "plan": "Tarif",
+    "planFreelance": "Freelance",
+    "planPrice": "19 AZN / Monat",
+    "planTeam": "Team",
+    "planTeamPrice": "59 AZN / Monat",
+    "planActive": "Aktiv",
+    "planDesc": "Bis zu 10 Stunden Aufnahme · automatische Protokolle · Export",
+    "changePlan": "Tarif wechseln",
+    "payment": "Zahlung",
+    "paymentHint": "Die Zahlungsfunktion wird separat eingerichtet.",
+    "privacy": "Datenschutz",
+    "nda": "Vertraulichkeit und Datenverarbeitung",
+    "ndaHint": "Wir trainieren keine Modelle mit Ihren Aufnahmen.",
+    "logout": "Abmelden",
+    "version": "ZANG · v1.0.0 · 2026"
+  },
+  "notify": {
+    "protocolReadyTitle": "ZANG",
+    "protocolReadyBody": "Ihr Besprechungsprotokoll ist fertig!"
+  },
+  "errors": {
+    "generic": "Ein Fehler ist aufgetreten.",
+    "network": "Keine Netzwerkverbindung.",
+    "auth": "Anmeldung fehlgeschlagen.",
+    "upload": "Die Aufnahme konnte nicht hochgeladen werden.",
+    "process": "Die Besprechung konnte nicht verarbeitet werden.",
+    "export": "Export fehlgeschlagen.",
+    "missingConfig": "Der Dienst ist noch nicht eingerichtet."
+  },
+  "empty": {
+    "meetings": "Keine Besprechungen vorhanden",
+    "tasks": "Noch keine Aufgaben",
+    "transcript": "Das Transkript erscheint nach der Verarbeitung"
+  }
+};
+
+export const DICTS: Record<Locale, Messages> = { az, en, tr, ru, de };
 

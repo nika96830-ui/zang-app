@@ -30,9 +30,9 @@ const copy = {
     proP: '19 ₼ / мес',
     proD: 'До 10 часов записи · авто-задачи · экспорт',
     team: 'Команда',
-    teamP: '39 ₼ / место',
-    teamD: 'Для агентств и небольших команд',
-    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU',
+    teamP: '59 ₼ / мес',
+    teamD: 'До 5 человек · 35 часов (планируется)',
+    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   az: {
     badge: 'AI görüş köməkçisi · Bakı · 2026',
@@ -61,9 +61,9 @@ const copy = {
     proP: '19 ₼ / ay',
     proD: '10 saata qədər yazı · avto-tapşırıq',
     team: 'Komanda',
-    teamP: '39 ₼ / yer',
-    teamD: 'Agentliklər və kiçik komandalar',
-    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU',
+    teamP: '59 ₼ / ay',
+    teamD: '5 nəfərədək · 35 saat (planlaşdırılır)',
+    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   en: {
     badge: 'AI meeting assistant · Baku · 2026',
@@ -92,9 +92,9 @@ const copy = {
     proP: '19 ₼ / mo',
     proD: 'Up to 10h recording · auto tasks',
     team: 'Team',
-    teamP: '39 ₼ / seat',
-    teamD: 'Agencies and small teams',
-    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU',
+    teamP: '59 ₼ / mo',
+    teamD: 'Up to 5 people · 35 hours (planned)',
+    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   tr: {
     badge: 'AI toplantı asistanı · Bakü · 2026',
@@ -123,25 +123,55 @@ const copy = {
     proP: '19 ₼ / ay',
     proD: '10 saate kadar kayıt · otomatik görev',
     team: 'Ekip',
-    teamP: '39 ₼ / koltuk',
-    teamD: 'Ajanslar ve küçük ekipler',
-    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU',
+    teamP: '59 ₼ / ay',
+    teamD: '5 kişiye kadar · 35 saat (planlanıyor)',
+    foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
+  de: {
+  "badge": "KI-Besprechungsassistent · Baku · 2026",
+  "title": "Die Besprechung ist vorbei, das Protokoll ist fertig",
+  "sub": "ZANG zeichnet Gespräche auf, erstellt Transkripte und Zusammenfassungen und erkennt Aufgaben mit Fristen.",
+  "cta": "Kostenlos starten",
+  "login": "Anmelden",
+  "f1t": "Automatische Protokolle",
+  "f1d": "Eine Zusammenfassung direkt nach der Besprechung.",
+  "f2t": "Aufgaben automatisch erkennen",
+  "f2d": "Die KI erkennt Zusagen und Fristen.",
+  "f3t": "Ihre Daten",
+  "f3d": "Aufnahmen werden nicht zum Training öffentlicher Modelle verwendet.",
+  "how": "So funktioniert es",
+  "s1": "Besprechung aufzeichnen",
+  "s1d": "Über das Mikrofon der App oder durch Hochladen einer Audiodatei.",
+  "s2": "KI-Verarbeitung",
+  "s2d": "Whisper und GPT auf einem geschützten Server.",
+  "s3": "Ergebnisse erhalten",
+  "s3d": "Protokolle, Aufgaben und Export nach Notion oder Trello.",
+  "price": "Tarife",
+  "free": "Starter",
+  "freeP": "0 AZN",
+  "freeD": "Ausprobieren · grundlegende Protokolle",
+  "pro": "Freelance",
+  "proP": "19 AZN / Monat",
+  "proD": "Bis zu 10 Stunden Aufnahme · automatische Aufgaben",
+  "team": "Team",
+  "teamP": "59 AZN / Monat",
+  "teamD": "Bis zu 5 Personen · 35 Stunden (geplant)",
+  "foot": "ZANG · KI-Besprechungsassistent · AZ · EN · TR · RU · DE"
+},
 } as const;
-
-type Lang = keyof typeof copy;
 
 const footerLabels = {
   ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат', contact: 'Контакты' },
   az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma', contact: 'Əlaqə' },
   en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund', contact: 'Contact' },
   tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade', contact: 'İletişim' },
+  de: { terms: 'Nutzungsbedingungen', privacy: 'Datenschutz', refund: 'Erstattung', contact: 'Kontakt' },
 } as const;
 
 export function LandingPage() {
   const navigate = useNavigate();
   const { locale } = useI18n();
-  const lang = (['ru', 'az', 'en', 'tr'].includes(locale) ? locale : 'ru') as Lang;
+  const lang = locale;
   const c = copy[lang];
 
   return (

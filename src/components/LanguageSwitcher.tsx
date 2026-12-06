@@ -10,6 +10,8 @@ export function LanguageSwitcher() {
         <button
           key={item.code}
           type="button"
+          aria-pressed={locale === item.code}
+          lang={item.code}
           onClick={() => { setLocale(item.code); hapticLight(); }}
           style={{
             flex: 1, border: 'none',

@@ -1,10 +1,11 @@
-export type Locale = 'az' | 'en' | 'tr' | 'ru';
+export type Locale = 'az' | 'en' | 'tr' | 'ru' | 'de';
 
 export const LOCALES: { code: Locale; label: string }[] = [
   { code: 'az', label: 'AZ' },
   { code: 'en', label: 'EN' },
   { code: 'tr', label: 'TR' },
   { code: 'ru', label: 'RU' },
+  { code: 'de', label: 'DE' },
 ];
 
 export const DATE_LOCALES: Record<Locale, string> = {
@@ -12,4 +13,5 @@ export const DATE_LOCALES: Record<Locale, string> = {
   en: 'en-US',
   tr: 'tr-TR',
   ru: 'ru-RU',
+  de: 'de-DE',
 };

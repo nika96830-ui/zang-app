@@ -27,7 +27,7 @@ export function RecordPage() {
   const [isPaused, setIsPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [processing, setProcessing] = useState(false);
-  const [statusText, setStatusText] = useState('');
+  const [statusText, setStatusText] = useState<keyof typeof t.record | ''>('');
   const [limitReached, setLimitReached] = useState(false);
   const [quotaResetAt, setQuotaResetAt] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -80,7 +80,8 @@ export function RecordPage() {
       setStatusText('');
       await hapticLight();
     } catch (err) {
-      console.error('Ошибка доступа к микрофону:', err);
+      console.error('Microphone access failed');
+      setStatusText('micDenied');
       await hapticError();
     }
   };
@@ -111,23 +112,23 @@ export function RecordPage() {
         setIsRecording(false);
         setIsPaused(false);
         setProcessing(true);
-        setStatusText(t.record.processing);
+        setStatusText('processing');
 
         try {
           const result = await processRecording(blob, t.meetings.newMeeting, locale);
           await hapticSuccess();
-          setStatusText(t.record.done);
+          setStatusText('done');
           navigate('/meeting/' + result.meeting.id);
         } catch (err) {
-          console.error('Ошибка AI-обработки:', err);
+          console.error('Audio processing failed');
           if (err instanceof UsageLimitError) {
             setLimitReached(true);
             setQuotaResetAt(err.resetAt ?? null);
             setStatusText('');
           } else if (err instanceof Error && err.message === 'AUDIO_DURATION_UNAVAILABLE') {
-            setStatusText(t.record.durationUnavailable);
+            setStatusText('durationUnavailable');
           } else {
-            setStatusText(t.record.error);
+            setStatusText('error');
           }
           await hapticError();
         } finally {
@@ -144,7 +145,7 @@ export function RecordPage() {
     <div className="record-screen">
       <h1 style={{ fontSize: '1.5rem', color: 'var(--forest)', marginBottom: 8 }}>{t.record.title}</h1>
       <p style={{ color: 'var(--muted)', marginBottom: 40, maxWidth: 280 }}>
-        {processing ? statusText : statusText && !limitReached ? statusText : t.record.hint}
+        {statusText && !limitReached ? t.record[statusText] : t.record.hint}
       </p>
       {limitReached && !processing && (
         <div className="record-limit-alert" role="alert">
@@ -176,6 +177,7 @@ export function RecordPage() {
             className="btn btn-secondary"
             style={{ width: 56, height: 56, borderRadius: '50%', padding: 0 }}
             onClick={togglePause}
+            aria-label={isPaused ? t.record.startAria : t.record.pause}
           >
             {isPaused ? <Play size={24} /> : <Pause size={24} />}
           </button>

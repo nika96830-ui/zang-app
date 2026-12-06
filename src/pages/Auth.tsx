@@ -11,20 +11,20 @@ export function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError(false);
     setLoading(true);
     await hapticLight();
     try {
       if (mode === 'login') await login(email, password);
       else await register(email, password, fullName);
       await hapticSuccess();
-    } catch (err: any) {
-      setError(err.message || t.auth.error);
+    } catch {
+      setError(true);
       await hapticError();
     } finally {
       setLoading(false);
@@ -49,12 +49,12 @@ export function AuthPage() {
         )}
         <input type="email" placeholder={t.auth.email} value={email} onChange={(e) => setEmail(e.target.value)} required style={inputStyle} />
         <input type="password" placeholder={t.auth.password} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} style={inputStyle} />
-        {error && <p style={{ color: 'var(--danger)', fontSize: '0.9rem', textAlign: 'center' }}>{error}</p>}
+        {error && <p style={{ color: 'var(--danger)', fontSize: '0.9rem', textAlign: 'center' }}>{t.auth.error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={loading} style={{ marginTop: 8 }}>
           {loading ? t.loading : mode === 'login' ? t.auth.login : t.auth.register}
         </button>
       </form>
-      <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }} style={{ marginTop: 24, color: 'var(--forest)', fontWeight: 600, fontSize: '0.95rem', background: 'none', border: 'none' }}>
+      <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(false); }} style={{ marginTop: 24, color: 'var(--forest)', fontWeight: 600, fontSize: '0.95rem', background: 'none', border: 'none' }}>
         {mode === 'login' ? t.auth.noAccount : t.auth.hasAccount}
       </button>
     </div>
