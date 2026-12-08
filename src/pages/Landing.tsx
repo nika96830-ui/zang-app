@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
+const SUPPORT_DOMAIN = 'zenkfyenix.com';
+
 const copy = {
   ru: {
     badge: 'AI-ассистент встреч · Баку · 2026',
@@ -223,7 +225,7 @@ export function LandingPage() {
           <Link to="/terms">{footerLabels[lang].terms}</Link>
           <Link to="/privacy">{footerLabels[lang].privacy}</Link>
           <Link to="/refund">{footerLabels[lang].refund}</Link>
-          <a href="mailto:zamanovarasha@gmail.com">{footerLabels[lang].contact}: zamanovarasha@gmail.com</a>
+          <span>{footerLabels[lang].contact}: {SUPPORT_DOMAIN}</span>
         </nav>
         <div>{c.foot}</div>
       </footer>
