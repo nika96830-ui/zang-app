@@ -1,0 +1,11 @@
+# Базис приёмки ZANG
+
+Сверено 9 декабря 2026 года по времени Баку. Результат каждой проверки относится к указанному SHA и среде.
+
+| Источник | Наблюдение и границы |
+| --- | --- |
+| [zang-app/main](https://github.com/nika96830-ui/zang-app/commit/042722845ff7878adc63c9632d7fb936db5c1c59), [Vercel](https://vercel.com/zangui/zang/AYNTw2UbWiuHXgtEBE5QNxS4LVWV) | Основной SHA для нового плана. Vercel подтверждает production-развёртывание `0427228` на `zang.phoyenix.com`. Локально на базовом SHA прошли TypeScript, 14 Node-тестов и Vite build. Привязку Supabase, схему и работу AI этим не устанавливали. |
+| [Первоначальная инициализация в zenk](https://github.com/nika96830-ui/zenk/commit/d36bb3e2ad0929076bc5e403d76bda71915cb0b0) | Источник структуры Standard schema 5 и коммерческого плана. Старый контракт использовал PayPro Global. Новые записи относятся к zang-app и текущим целевым требованиям GERCON. |
+| [zenk #11](https://github.com/nika96830-ui/zenk/pull/11), [#13](https://github.com/nika96830-ui/zenk/pull/13), [#14 и SQL/API grants](https://github.com/nika96830-ui/zenk/actions/runs/40106481966), [#18](https://github.com/nika96830-ui/zenk/pull/18) | Исторические ветки и проверки поиска и правок, Auth/сессии, ownership/RLS и экспорта, приватного аудио и AI claim. Консолидация #18 вошла в zenk как `20aa515`. По отчёту #18 один синтетический WAV на hosted v23 дал транскрипцию, резюме и задачу. |
+| [zenk #28 CI](https://github.com/nika96830-ui/zenk/actions/runs/46455848882), [#30](https://github.com/nika96830-ui/zenk/actions/runs/46157765058), [#31](https://github.com/nika96830-ui/zenk/actions/runs/46453867834) | На `87bfeb0` прошли сборка, Deno, Chromium/WebKit, SQL grants/RLS и локальный Supabase E2E. У #30 запуск остановился до создания задач. На `0b26dff` отдельный workflow с Deno 2.9.6 прошёл четыре задачи. |
+| [zang-app #12 CI](https://github.com/nika96830-ui/zang-app/actions/runs/46545138981), [#13](https://github.com/nika96830-ui/zang-app/pull/13), [#10](https://github.com/nika96830-ui/zang-app/pull/10) | В #12 на `97489d6` прошли TypeScript, Node-тесты и сборка. #13 на `72b35bb` содержит отдельные исправления SQL, ownership и событий подписки. PayPro в #10 — исторический черновик. Проверки этих веток требуют новой привязки к финальному кандидату. |

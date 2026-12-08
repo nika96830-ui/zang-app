@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "execution_state": "idle",
+  "next_id": 2,
+  "legacy_closed": {},
+  "legacy_uncontracted": [],
+  "plans": [
+    {
+      "id": "001",
+      "status": "planned",
+      "path": ".agents/plans/001-commercial-launch.md",
+      "outcome": "Подготовить проверенный кандидат ZANG к коммерческому запуску.",
+      "contract_path": ".agents/plans/001-commercial-launch.contract.json"
+    }
+  ]
+}
