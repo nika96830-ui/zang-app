@@ -37,7 +37,7 @@ test('all 5 dictionaries have 123 explicit keys and matching placeholders', () =
         }
     }
 });
-test('public prices and payment-disabled hint remain present; legal contact and landing support domain match their current scope', () => {
+test('public prices and payment-disabled hint remain present; legal policy remains available and the landing omits the personal email', () => {
     for (const l of locales) {
         assert.match(DICTS[l].settings.planPrice, /19/);
         assert.match(DICTS[l].settings.planTeamPrice, /59/);
@@ -46,8 +46,6 @@ test('public prices and payment-disabled hint remain present; legal contact and 
     assert.match(legal, /const DOMAIN = 'zang\.phoyenix\.com'/);
     assert.doesNotMatch(legal, /seyra-chi\.vercel\.app/);
     assert.match(legal, /zamanovarasha@gmail\.com/);
-    assert.match(landing, /const SUPPORT_DOMAIN = 'zenkfyenix\.com'/);
-    assert.match(landing, /<span>\{footerLabels\[lang\]\.contact\}: \{SUPPORT_DOMAIN\}<\/span>/);
     assert.doesNotMatch(landing, /mailto:|zamanovarasha@gmail\.com/);
     assert.match(legal, /PayPro Global/);
     assert.doesNotMatch(landing, /tariffCards|billing-copy/);

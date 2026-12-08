@@ -2,8 +2,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
-const SUPPORT_DOMAIN = 'zenkfyenix.com';
-
 const copy = {
   ru: {
     badge: 'AI-ассистент встреч · Баку · 2026',
@@ -163,11 +161,11 @@ const copy = {
 } as const;
 
 const footerLabels = {
-  ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат', contact: 'Контакты' },
-  az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma', contact: 'Əlaqə' },
-  en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund', contact: 'Contact' },
-  tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade', contact: 'İletişim' },
-  de: { terms: 'Nutzungsbedingungen', privacy: 'Datenschutz', refund: 'Erstattung', contact: 'Kontakt' },
+  ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат' },
+  az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma' },
+  en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund' },
+  tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade' },
+  de: { terms: 'Nutzungsbedingungen', privacy: 'Datenschutz', refund: 'Erstattung' },
 } as const;
 
 export function LandingPage() {
@@ -225,7 +223,6 @@ export function LandingPage() {
           <Link to="/terms">{footerLabels[lang].terms}</Link>
           <Link to="/privacy">{footerLabels[lang].privacy}</Link>
           <Link to="/refund">{footerLabels[lang].refund}</Link>
-          <span>{footerLabels[lang].contact}: {SUPPORT_DOMAIN}</span>
         </nav>
         <div>{c.foot}</div>
       </footer>
