@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "plan_id": "001",
+  "revision": 1,
+  "gates": [
+    {
+      "id": "repository-baseline",
+      "condition": "Репозиторий, SHA, production-домен и исторические прогоны привязаны к своим источникам.",
+      "evidence_class": "repository",
+      "target": "zang-app 0427228 и исторические проверки zenk",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": ".agents/evidence/001-repository-baseline.md",
+          "sha256": "sha256:c2cfc882d36115a0b522673c3c0b53dafd78bb7b29b08af95e59d818b5d45ad5",
+          "checked_on": "2026-12-09",
+          "target": "zang-app 0427228 и исторические проверки zenk",
+          "revision": 1
+        }
+      ],
+      "next_action": "",
+      "reason": ""
+    },
+    {
+      "id": "production-inventory",
+      "condition": "Сверены фактические миграции, RLS, grants, Storage, версии функций и восстановимая копия.",
+      "evidence_class": "hosted",
+      "target": "ZANG production, read-only",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Снять read-only инвентаризацию и сверить её с Git.",
+      "reason": ""
+    },
+    {
+      "id": "candidate-ci",
+      "condition": "Один финальный SHA прошёл CI и прошёл проверку соответствующего Vercel Preview.",
+      "evidence_class": "repository",
+      "target": "финальный SHA zang-app",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Зафиксировать SHA и собрать полный CI и Preview.",
+      "reason": ""
+    },
+    {
+      "id": "candidate-review",
+      "condition": "Ревью кода и безопасности финального SHA завершено, замечания обработаны.",
+      "evidence_class": "repository",
+      "target": "финальный SHA zang-app",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Провести ревью после определения состава кандидата.",
+      "reason": ""
+    },
+    {
+      "id": "auth-data",
+      "condition": "Два пользователя подтвердили Auth, изоляцию данных, офлайн-сценарии и экспорт. Проверены пять языков.",
+      "evidence_class": "integration",
+      "target": "изолированная среда ZANG",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Прогнать двухпользовательские и локализационные сценарии.",
+      "reason": ""
+    },
+    {
+      "id": "iphone-audio",
+      "condition": "Физический iPhone подтвердил запись, паузу, остановку и загрузку M4A.",
+      "evidence_class": "physical",
+      "target": "iPhone Safari, финальный кандидат",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Пройти сценарий на реальном устройстве.",
+      "reason": ""
+    },
+    {
+      "id": "live-ai",
+      "condition": "Короткая запись дала транскрипцию, резюме и задачи с корректными сроками и записью usage.",
+      "evidence_class": "hosted",
+      "target": "изолированная среда ZANG",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Согласовать лимит и выполнить один короткий тест.",
+      "reason": ""
+    },
+    {
+      "id": "usage-entitlements",
+      "condition": "Подтверждены текущие лимиты, права на тариф и устойчивость учёта к повторам и параллельным запросам.",
+      "evidence_class": "integration",
+      "target": "изолированная среда ZANG",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Проверить существующие и целевые правила квот.",
+      "reason": ""
+    },
+    {
+      "id": "billing-acceptance",
+      "condition": "Песочница подтверждает подписку, подпись, дубликаты, просроченные события, докуп и переходы подписки.",
+      "evidence_class": "hosted",
+      "target": "согласованная песочница биллинга ZANG",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Подтвердить контракт GERCON и сверить прежние обязательства.",
+      "reason": ""
+    },
+    {
+      "id": "release-rollback",
+      "condition": "Подтверждены порядок выкладки, критерии остановки, откат и решение владельца о выпуске.",
+      "evidence_class": "manual",
+      "target": "ZANG commercial launch",
+      "status": "pending",
+      "evidence": [],
+      "next_action": "Подготовить обратимый порядок и передать владельцу на решение.",
+      "reason": ""
+    }
+  ]
+}
