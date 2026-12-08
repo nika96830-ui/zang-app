@@ -63,8 +63,21 @@ try {
       await page.getByRole('heading', { name: 'Nutzungsbedingungen – ZANG' }).waitFor();
       await page.goto(`${origin}/record`);
       await page.waitForURL(`${origin}/`);
+
+      const supportEmail = 'zang.support@phoyenix.com';
+      const supportLink = page.locator('footer').getByRole('link', { name: `Kontakt: ${supportEmail}` });
+      await supportLink.waitFor();
+      assert.equal(await supportLink.getAttribute('href'), `mailto:${supportEmail}`);
+
+      for (const locale of ['DE', 'EN']) {
+        await page.getByRole('button', { name: locale, exact: true }).click();
+        for (const route of ['/terms', '/privacy', '/refund']) {
+          await page.goto(`${origin}${route}`);
+          await page.getByText(supportEmail).first().waitFor();
+        }
+      }
       assert.deepEqual(pageErrors, []);
-      console.log(`${engine.name()}: locale persistence, mocked Auth, legal page and guest route guard passed`);
+      console.log(`${engine.name()}: locale persistence, mocked Auth, support contact, legal pages and guest route guard passed`);
     } finally {
       await browser.close();
     }

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { SUPPORT_EMAIL } from '../lib/support';
 
 const copy = {
   ru: {
@@ -161,11 +162,11 @@ const copy = {
 } as const;
 
 const footerLabels = {
-  ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат' },
-  az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma' },
-  en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund' },
-  tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade' },
-  de: { terms: 'Nutzungsbedingungen', privacy: 'Datenschutz', refund: 'Erstattung' },
+  ru: { terms: 'Условия', privacy: 'Конфиденциальность', refund: 'Возврат', contact: 'Контакты' },
+  az: { terms: 'Şərtlər', privacy: 'Məxfilik', refund: 'Geri qaytarma', contact: 'Əlaqə' },
+  en: { terms: 'Terms', privacy: 'Privacy', refund: 'Refund', contact: 'Contact' },
+  tr: { terms: 'Şartlar', privacy: 'Gizlilik', refund: 'İade', contact: 'İletişim' },
+  de: { terms: 'Nutzungsbedingungen', privacy: 'Datenschutz', refund: 'Erstattung', contact: 'Kontakt' },
 } as const;
 
 export function LandingPage() {
@@ -223,6 +224,7 @@ export function LandingPage() {
           <Link to="/terms">{footerLabels[lang].terms}</Link>
           <Link to="/privacy">{footerLabels[lang].privacy}</Link>
           <Link to="/refund">{footerLabels[lang].refund}</Link>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{footerLabels[lang].contact}: {SUPPORT_EMAIL}</a>
         </nav>
         <div>{c.foot}</div>
       </footer>

@@ -37,7 +37,7 @@ test('all 5 dictionaries have 123 explicit keys and matching placeholders', () =
         }
     }
 });
-test('public prices and payment-disabled hint remain present; legal policy remains available and the landing omits the personal email', () => {
+test('public prices and payment-disabled hint remain present; public support email is shared by the legal pages and landing footer', () => {
     for (const l of locales) {
         assert.match(DICTS[l].settings.planPrice, /19/);
         assert.match(DICTS[l].settings.planTeamPrice, /59/);
@@ -45,8 +45,9 @@ test('public prices and payment-disabled hint remain present; legal policy remai
     const legal = source('src/pages/Legal.tsx'), landing = source('src/pages/Landing.tsx');
     assert.match(legal, /const DOMAIN = 'zang\.phoyenix\.com'/);
     assert.doesNotMatch(legal, /seyra-chi\.vercel\.app/);
-    assert.match(legal, /zamanovarasha@gmail\.com/);
-    assert.doesNotMatch(landing, /mailto:|zamanovarasha@gmail\.com/);
+    assert.equal(load('src/lib/support.ts').SUPPORT_EMAIL, 'zang.support@phoyenix.com');
+    assert.match(legal, /import \{ SUPPORT_EMAIL \} from '\.\.\/lib\/support'/);
+    assert.match(landing, /href=\{`mailto:\$\{SUPPORT_EMAIL\}`\}/);
     assert.match(legal, /PayPro Global/);
     assert.doesNotMatch(landing, /tariffCards|billing-copy/);
     assert.match(landing, /geplant/);
