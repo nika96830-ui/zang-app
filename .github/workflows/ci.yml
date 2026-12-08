@@ -1,0 +1,121 @@
+name: ZANG CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zang-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: TypeScript, Node tests, Vite and browsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record and verify the tested commit
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          actual_sha="$(git rev-parse HEAD)"
+          {
+            printf '### ZANG CI revisions\n\n'
+            printf -- '- Tested checkout: `%s`\n' "$actual_sha"
+            printf -- '- Source branch: `%s`\n' "$SOURCE_SHA"
+            if [[ -n "$BASE_SHA" ]]; then
+              printf -- '- PR base: `%s`\n' "$BASE_SHA"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$actual_sha" = "$EXPECTED_SHA"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
+
+      - name: Node regression tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Chromium and WebKit
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx --no-install playwright install --with-deps chromium webkit
+
+      - name: Run browser smoke checks against the build
+        run: node tests/browser/smoke.mjs
+
+  edge-functions:
+    name: Deno Edge Function types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Type-check Edge Function entry points
+        run: npm exec --yes --package=deno@2.9.6 -- deno check --node-modules-dir=none --no-lock supabase/functions/*/index.ts
+
+  database:
+    name: PostgreSQL migrations and RLS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: postgres:16-bookworm
+    defaults:
+      run:
+        shell: bash
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_DB: zang_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d zang_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Apply repository SQL and verify isolated behavior
+        run: |
+          files=(-f tests/sql/supabase-fixture.sql -f supabase-schema.sql)
+          # This legacy setup file predates the timestamped migrations.
+          if [[ -f supabase/migrations/add_billing_columns.sql ]]; then
+            files+=(-f supabase/migrations/add_billing_columns.sql)
+          fi
+          export LC_ALL=C
+          shopt -s nullglob
+          for migration in supabase/migrations/[0-9]*.sql; do
+            files+=(-f "$migration")
+          done
+          psql -X --no-password --host=postgres --username=postgres --dbname=zang_ci \
+            --set=ON_ERROR_STOP=1 --single-transaction "${files[@]}" -f tests/sql/migration-assertions.sql
