@@ -3,6 +3,7 @@ import type { Meeting } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
 import { exportToNotion, exportToTrello } from '../services/export';
 import { useState } from 'react';
+import { downloadMeetingZip } from '../services/meetingExport';
 
 interface Props {
   meetings: Meeting[];
@@ -12,9 +13,9 @@ interface Props {
 export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [exporting, setExporting] = useState(false);
-  const [exportFailed, setExportFailed] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const meeting = meetings.find((m) => m.id === id);
 
   if (!meeting) {
@@ -26,15 +27,18 @@ export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
     );
   }
 
-  const doExport = async (target: 'notion' | 'trello') => {
-    if (!meeting.tasks.length) return;
+  const doExport = async (target: 'notion' | 'trello' | 'zip') => {
+    if (exporting || meeting.status !== 'ready' || (target !== 'zip' && !meeting.tasks.length)) return;
+    setExportError(false);
     setExporting(true);
-    setExportFailed(false);
     try {
-      const result = target === 'notion' ? await exportToNotion(meeting.title, meeting.tasks) : await exportToTrello(meeting.title, meeting.tasks);
-      setExportFailed(!result.success);
+      if (target === 'zip') await downloadMeetingZip(meeting.id, locale);
+      else {
+        const result = target === 'notion' ? await exportToNotion(meeting.id, locale) : await exportToTrello(meeting.id, locale);
+        if (!result.success) throw new Error('EXPORT_FAILED');
+      }
     } catch {
-      setExportFailed(true);
+      setExportError(true);
     } finally {
       setExporting(false);
     }
@@ -43,8 +47,10 @@ export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
   return (
     <div style={{ padding: '16px 16px 40px' }}>
       <button className="btn btn-secondary" onClick={() => navigate('/')} style={{ marginBottom: 16 }}>{t.meeting.back}</button>
-      <h1 style={{ fontSize: '1.4rem', color: 'var(--forest)', marginBottom: 8 }}>{meeting.title}</h1>
-      {meeting.status === 'processing' ? (
+      <h1 style={{ fontSize: '1.4rem', color: 'var(--forest)', marginBottom: 8 }}>{meeting.title || t.meetings.newMeeting}</h1>
+      {meeting.status === 'failed' ? (
+        <div className="empty-state" role="alert">{t.meetingFailed}</div>
+      ) : meeting.status === 'processing' || meeting.status === 'recording' ? (
         <div className="empty-state">
           <p>{t.meeting.processingTitle}</p>
           <p style={{ fontSize: '0.9rem' }}>{t.meeting.processingHint}</p>
@@ -53,6 +59,8 @@ export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
         <>
           <h2 style={{ marginTop: 24, marginBottom: 8 }}>{t.meeting.protocol}</h2>
           <p style={{ color: 'var(--text)', lineHeight: 1.5 }}>{meeting.summary || t.empty.transcript}</p>
+          <h2 style={{ marginTop: 24, marginBottom: 8 }}>{t.meeting.transcript}</h2>
+          {meeting.transcript?.length ? meeting.transcript.map((line, index) => <p key={index} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{line.time ? `${line.time} · ` : ''}{line.text}</p>) : <p>{t.empty.transcript}</p>}
           <h2 style={{ marginTop: 24, marginBottom: 8 }}>{t.meeting.tasks}</h2>
           {meeting.tasks.length === 0 ? <p style={{ color: 'var(--muted)' }}>{t.meeting.noTasks}</p> : (
             <ul style={{ listStyle: 'none', padding: 0 }}>
@@ -68,9 +76,10 @@ export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
             </ul>
           )}
           <h2 style={{ marginTop: 24, marginBottom: 8 }}>{t.meeting.exportTitle}</h2>
-          {exportFailed && <p role="alert">{t.errors.export}</p>}
+          {exportError && <p role="alert" style={{ color: 'var(--danger)' }}>{t.exportZipError}</p>}
           {exporting && <p role="status">{t.meeting.exporting}</p>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="btn btn-secondary" disabled={exporting} onClick={() => doExport('zip')}>{exporting ? t.meeting.exporting : t.exportZip}</button>
             <button className="btn btn-secondary" disabled={exporting || !meeting.tasks.length} onClick={() => doExport('notion')}>{t.meeting.exportNotion}</button>
             <button className="btn btn-secondary" disabled={exporting || !meeting.tasks.length} onClick={() => doExport('trello')}>{t.meeting.exportTrello}</button>
           </div>

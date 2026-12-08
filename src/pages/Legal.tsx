@@ -6,7 +6,7 @@ type Section = { title: string; paragraphs?: string[]; items?: string[] };
 type Doc = { title: string; updated: string; sections: Section[] };
 
 const EMAIL = 'zamanovarasha@gmail.com';
-const DOMAIN = 'seyra-chi.vercel.app';
+const DOMAIN = 'zang.phoyenix.com';
 
 const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
   terms: {
@@ -51,7 +51,7 @@ const deDocs: typeof docs = {
       {
         "title": "1. Zustimmung zu den Bedingungen",
         "paragraphs": [
-          "Mit dem Zugriff auf ZANG (seyra-chi.vercel.app), einen von einem Einzelunternehmer (VÖEN, Aserbaidschan) betriebenen KI-Besprechungsassistenten, oder dessen Nutzung stimmen Sie diesen Nutzungsbedingungen zu."
+          "Mit dem Zugriff auf ZANG (zang.phoyenix.com), einen von einem Einzelunternehmer (VÖEN, Aserbaidschan) betriebenen KI-Besprechungsassistenten, oder dessen Nutzung stimmen Sie diesen Nutzungsbedingungen zu."
         ]
       },
       {
