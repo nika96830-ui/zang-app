@@ -1,4 +1,4 @@
-export type MeetingStatus = 'ready' | 'processing' | 'recording';
+export type MeetingStatus = 'ready' | 'processing' | 'recording' | 'failed';
 
 export interface Task {
   id: string;
@@ -14,6 +14,7 @@ export interface Meeting {
   date: string;
   duration: string;
   status: MeetingStatus;
+  hasRecording?: boolean;
   participants: string[];
   summary: string;
   tasks: Task[];

@@ -8,7 +8,8 @@ interface Props { meetings: Meeting[]; }
 export function MeetingsPage({ meetings }: Props) {
   const { t } = useI18n();
   const ready = meetings.filter((m) => m.status === 'ready');
-  const processing = meetings.filter((m) => m.status === 'processing');
+  const processing = meetings.filter((m) => m.status === 'processing' || m.status === 'recording');
+  const failed = meetings.filter((m) => m.status === 'failed');
   return (
     <div>
       <header className="page-header"><h1 className="page-title">{t.meetings.title}</h1></header>
@@ -19,12 +20,18 @@ export function MeetingsPage({ meetings }: Props) {
             {processing.map((m) => <MeetingCard key={m.id} meeting={m} />)}
           </section>
         )}
+        {failed.length > 0 && (
+          <section style={{ marginBottom: 24 }}>
+            <h2 style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 10 }}>{t.meetingFailed}</h2>
+            {failed.map(m => <MeetingCard key={m.id} meeting={m} />)}
+          </section>
+        )}
         {ready.length > 0 ? (
           <section>
             <h2 style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{t.meetings.ready}</h2>
             {ready.map((m) => <MeetingCard key={m.id} meeting={m} />)}
           </section>
-        ) : (
+        ) : processing.length || failed.length ? null : (
           <div className="empty-state">
             <List size={48} />
             <p>{t.meetings.emptyTitle}</p>

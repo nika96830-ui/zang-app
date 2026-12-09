@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { SUPPORT_EMAIL } from '../lib/support';
 
 type Section = { title: string; paragraphs?: string[]; items?: string[] };
 type Doc = { title: string; updated: string; sections: Section[] };
 
-const EMAIL = 'zamanovarasha@gmail.com';
-const DOMAIN = 'seyra-chi.vercel.app';
+const DOMAIN = 'zang.phoyenix.com';
 
 const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
   terms: {
@@ -18,7 +18,7 @@ const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
       { title: '3. Payments & Merchant of Record', paragraphs: ['Our order process is conducted by our online reseller PayPro Global. PayPro Global is the Merchant of Record for all our orders. PayPro Global provides all customer service inquiries and handles returns. Subscriptions automatically renew monthly unless canceled prior to the renewal date.'] },
       { title: '4. User Responsibilities', paragraphs: ['You are solely responsible for obtaining all necessary consents from meeting participants before recording any conversation using ZANG. You agree not to use the service for any unlawful purposes.'] },
       { title: '5. Limitation of Liability', paragraphs: ['AI-generated transcripts and summaries may contain inaccuracies. ZANG is provided "as is" without warranties of any kind.'] },
-      { title: '6. Contact', paragraphs: ['For support or legal inquiries, contact us at: ' + EMAIL + '.'] },
+      { title: '6. Contact', paragraphs: ['For support or legal inquiries, contact us at: ' + SUPPORT_EMAIL + '.'] },
     ],
   },
   privacy: {
@@ -28,8 +28,8 @@ const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
       { title: '1. Data We Collect', paragraphs: ['We collect your email address and account profile (via Google Sign-In or email registration), as well as audio recordings, transcripts, and meeting notes that you explicitly upload or record in ZANG.'] },
       { title: '2. How We Use Your Data', paragraphs: ['Your data is used solely to provide core ZANG features: storing your meetings, transcribing audio, and generating summaries and action items. We do not sell your personal data.'] },
       { title: '3. Third-Party Processors', paragraphs: ['To deliver the service, we use trusted infrastructure providers:'], items: ['Supabase (authentication, database, and encrypted file storage)', 'OpenAI (AI audio transcription and text summarization)', 'PayPro Global (payment processing and billing; we do not store your credit card details)'] },
-      { title: '4. Data Retention & Deletion', paragraphs: ['You may delete your recordings, transcripts, or your entire account at any time by contacting ' + EMAIL + '.'] },
-      { title: '5. Contact', paragraphs: ['Privacy questions: ' + EMAIL + '.'] },
+      { title: '4. Data Retention & Deletion', paragraphs: ['You may delete your recordings, transcripts, or your entire account at any time by contacting ' + SUPPORT_EMAIL + '.'] },
+      { title: '5. Contact', paragraphs: ['Privacy questions: ' + SUPPORT_EMAIL + '.'] },
     ],
   },
   refund: {
@@ -38,7 +38,7 @@ const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
     sections: [
       { title: '1. Subscription Cancellations', paragraphs: ['You can cancel your ZANG subscription at any time. After cancellation, you will retain access to paid features until the end of your current billing period.'] },
       { title: '2. Refunds', paragraphs: ['All purchases are processed by our Merchant of Record, PayPro Global. If you experience a technical issue that prevents you from using ZANG, or if you were charged in error, you may request a full refund within 14 days of the initial purchase.'] },
-      { title: '3. How to Request a Refund', paragraphs: ['To request a refund, contact our support team at ' + EMAIL + ' with your order number, or reach out directly to PayPro Global customer support. Approved refunds are processed back to the original payment method within 5–10 business days.'] },
+      { title: '3. How to Request a Refund', paragraphs: ['To request a refund, contact our support team at ' + SUPPORT_EMAIL + ' with your order number, or reach out directly to PayPro Global customer support. Approved refunds are processed back to the original payment method within 5–10 business days.'] },
     ],
   },
 };
@@ -51,7 +51,7 @@ const deDocs: typeof docs = {
       {
         "title": "1. Zustimmung zu den Bedingungen",
         "paragraphs": [
-          "Mit dem Zugriff auf ZANG (seyra-chi.vercel.app), einen von einem Einzelunternehmer (VÖEN, Aserbaidschan) betriebenen KI-Besprechungsassistenten, oder dessen Nutzung stimmen Sie diesen Nutzungsbedingungen zu."
+          "Mit dem Zugriff auf ZANG (zang.phoyenix.com), einen von einem Einzelunternehmer (VÖEN, Aserbaidschan) betriebenen KI-Besprechungsassistenten, oder dessen Nutzung stimmen Sie diesen Nutzungsbedingungen zu."
         ]
       },
       {
@@ -81,7 +81,7 @@ const deDocs: typeof docs = {
       {
         "title": "6. Kontakt",
         "paragraphs": [
-          "Bei Support- oder Rechtsfragen wenden Sie sich an: zamanovarasha@gmail.com."
+          `Bei Support- oder Rechtsfragen wenden Sie sich an: ${SUPPORT_EMAIL}.`
         ]
       }
     ]
@@ -116,13 +116,13 @@ const deDocs: typeof docs = {
       {
         "title": "4. Aufbewahrung und Löschung",
         "paragraphs": [
-          "Sie können Ihre Aufnahmen, Transkripte oder Ihr gesamtes Konto jederzeit löschen lassen, indem Sie sich an zamanovarasha@gmail.com wenden."
+          `Sie können Ihre Aufnahmen, Transkripte oder Ihr gesamtes Konto jederzeit löschen lassen, indem Sie sich an ${SUPPORT_EMAIL} wenden.`
         ]
       },
       {
         "title": "5. Kontakt",
         "paragraphs": [
-          "Datenschutzfragen: zamanovarasha@gmail.com."
+          `Datenschutzfragen: ${SUPPORT_EMAIL}.`
         ]
       }
     ]
@@ -146,7 +146,7 @@ const deDocs: typeof docs = {
       {
         "title": "3. Antrag auf Erstattung",
         "paragraphs": [
-          "Wenden Sie sich mit Ihrer Bestellnummer an unser Support-Team unter zamanovarasha@gmail.com oder direkt an den Kundendienst von PayPro Global. Genehmigte Erstattungen erfolgen innerhalb von 5–10 Werktagen über die ursprüngliche Zahlungsmethode."
+          `Wenden Sie sich mit Ihrer Bestellnummer an unser Support-Team unter ${SUPPORT_EMAIL} oder direkt an den Kundendienst von PayPro Global. Genehmigte Erstattungen erfolgen innerhalb von 5–10 Werktagen über die ursprüngliche Zahlungsmethode.`
         ]
       }
     ]

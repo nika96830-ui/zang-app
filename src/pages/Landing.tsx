@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { SUPPORT_EMAIL } from '../lib/support';
 
 const copy = {
   ru: {
@@ -17,7 +18,7 @@ const copy = {
     f3d: 'Записи не идут в обучение публичных моделей.',
     how: 'Как это работает',
     s1: 'Запишите встречу',
-    s1d: 'Диктофон в приложении или загрузка аудио.',
+    s1d: 'Запишите разговор в приложении с согласия участников.',
     s2: 'AI обрабатывает',
     s2d: 'Whisper + GPT на защищённом сервере.',
     s3: 'Получите результат',
@@ -48,7 +49,7 @@ const copy = {
     f3d: 'Yazılar ictimai modellərə öyrədilmir.',
     how: 'Necə işləyir',
     s1: 'Görüşü yazın',
-    s1d: 'Diktofon və ya audio yükləmə.',
+    s1d: 'İştirakçıların razılığı ilə tətbiqdə görüşü yazın.',
     s2: 'AI emal edir',
     s2d: 'Təhlükəsiz serverdə Whisper + GPT.',
     s3: 'Nəticəni alın',
@@ -79,7 +80,7 @@ const copy = {
     f3d: 'Recordings are not used to train public models.',
     how: 'How it works',
     s1: 'Record',
-    s1d: 'In-app mic or upload audio.',
+    s1d: 'Record in the app with participants’ consent.',
     s2: 'AI processes',
     s2d: 'Whisper + GPT on a secure server.',
     s3: 'Get results',
@@ -110,7 +111,7 @@ const copy = {
     f3d: 'Kayıtlar herkese açık modellere öğretilmez.',
     how: 'Nasıl çalışır',
     s1: 'Kaydedin',
-    s1d: 'Uygulama mikrofonu veya ses yükleme.',
+    s1d: 'Katılımcıların onayıyla uygulamada kaydedin.',
     s2: 'AI işler',
     s2d: 'Güvenli sunucuda Whisper + GPT.',
     s3: 'Sonuç',
@@ -141,7 +142,7 @@ const copy = {
   "f3d": "Aufnahmen werden nicht zum Training öffentlicher Modelle verwendet.",
   "how": "So funktioniert es",
   "s1": "Besprechung aufzeichnen",
-  "s1d": "Über das Mikrofon der App oder durch Hochladen einer Audiodatei.",
+  "s1d": "Zeichnen Sie das Gespräch mit Zustimmung der Teilnehmenden in der App auf.",
   "s2": "KI-Verarbeitung",
   "s2d": "Whisper und GPT auf einem geschützten Server.",
   "s3": "Ergebnisse erhalten",
@@ -223,7 +224,7 @@ export function LandingPage() {
           <Link to="/terms">{footerLabels[lang].terms}</Link>
           <Link to="/privacy">{footerLabels[lang].privacy}</Link>
           <Link to="/refund">{footerLabels[lang].refund}</Link>
-          <a href="mailto:zamanovarasha@gmail.com">{footerLabels[lang].contact}: zamanovarasha@gmail.com</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{footerLabels[lang].contact}: {SUPPORT_EMAIL}</a>
         </nav>
         <div>{c.foot}</div>
       </footer>

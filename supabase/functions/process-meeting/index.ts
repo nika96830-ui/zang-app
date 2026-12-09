@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { parseBuffer } from 'npm:music-metadata@11.9.0';
+import { verifyAudioDuration } from '../_shared/audio-duration.ts';
 import { getUsagePeriod } from '../_shared/usage-quota.js';
 
 // Minimal generated-schema contract for the tables/RPC used by this Edge Function.
@@ -25,6 +25,10 @@ type Database = {
         Insert: { id?: string; meeting_id: string; user_id: string; title: string; assignee?: string | null; due_date?: string | null; completed?: boolean; created_at?: string };
         Update: { meeting_id?: string; user_id?: string; title?: string; assignee?: string | null; due_date?: string | null; completed?: boolean };
         Relationships: [];
+      };
+      meeting_processing_claims: {
+        Row: { meeting_id: string; user_id: string };
+        Insert: { meeting_id: string; user_id: string }; Update: Record<string, never>; Relationships: [];
       };
     };
     Views: Record<string, never>;
@@ -58,8 +62,7 @@ function runtimeKey(mapName: string, legacyName: string): string | undefined {
 }
 
 // Exact PR preview origin; do not accept wildcard Vercel subdomains.
-const APP_PRODUCTION_ORIGIN = 'https://seyra-chi.vercel.app';
-const PR_PREVIEW_ORIGIN = 'https://zenk-git-fix-zenk-consolidated-security-zangui.vercel.app';
+const APP_PRODUCTION_ORIGIN = 'https://zang.phoyenix.com';
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const MIME_TYPES: Record<string, { extension: string; mime: string }> = {
   webm: { extension: 'webm', mime: 'audio/webm' }, m4a: { extension: 'm4a', mime: 'audio/mp4' }, mp4: { extension: 'mp4', mime: 'audio/mp4' },
@@ -164,12 +167,11 @@ serve(async (req) => {
   try {
     // CORS is not an authorization boundary. Every processing request still verifies the
     // Supabase JWT and checks meeting ownership before using the service-role client.
-    // Keep ALLOWED_ORIGIN optional because the documented setup does not require this secret.
     const configured = Deno.env.get('ALLOWED_ORIGIN');
-    const origin = configured ? new URL(configured).origin : '*';
+    const origin = configured ? new URL(configured).origin : APP_PRODUCTION_ORIGIN;
     const requestOrigin = req.headers.get('Origin');
-    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN || requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
-    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+    headers = corsHeaders(requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
+    if (requestOrigin && requestOrigin !== origin && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
     if (req.method === 'OPTIONS') return new Response('ok', { headers });
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers });
     if (!/^Bearer\s+\S+$/i.test(req.headers.get('Authorization') || '')) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers });
@@ -188,10 +190,23 @@ serve(async (req) => {
     if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } });
     ownerId = user.id; admin = createClient<Database>(supabaseUrl, serviceKey);
     stage = 'meeting_lookup';
-    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title').eq('id', meetingId).eq('user_id', user.id).single();
+    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title, status').eq('id', meetingId).eq('user_id', user.id).single();
     if (meetingError || !meeting) throw new Error('Meeting not found');
     const path = meeting.audio_path; if (typeof path !== 'string' || !path.startsWith(`${user.id}/`) || path.split('/').some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === '.' || part === '..') || (audioPath !== undefined && audioPath !== path)) throw new Error('Recording path is invalid');
-    if (body.action !== undefined && body.action !== 'check-ai-configuration') throw new Error('Unsupported action');
+    if (body.action === 'retry') {
+      if (meeting.status !== 'failed') {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+      // A previous admission may already have reached the provider, even when the status is failed.
+      const { data: previousClaim, error: previousClaimError } = await admin.from('meeting_processing_claims')
+        .select('meeting_id').eq('meeting_id', meeting.id).eq('user_id', user.id).maybeSingle();
+      if (previousClaimError) throw new Error('Unable to verify previous meeting processing');
+      if (previousClaim) {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+    } else if (body.action !== undefined && body.action !== 'check-ai-configuration') {
+      throw new Error('Unsupported action');
+    }
     // Authenticated owner-only metadata checks never download audio, reserve quota,
     // claim processing, or call an inference endpoint. They do not prove billing.
     if (body.action === 'check-ai-configuration') {
@@ -216,10 +231,7 @@ serve(async (req) => {
     stage = 'audio_duration';
     let durationSeconds: number;
     try {
-      const metadata = await parseBuffer(new Uint8Array(await fileData.arrayBuffer()), { mimeType: fileFormat.mime }, { duration: true });
-      const duration = metadata.format.duration;
-      if (!duration || !Number.isFinite(duration) || duration <= 0) throw new Error('Invalid duration');
-      durationSeconds = Math.ceil(duration);
+      durationSeconds = await verifyAudioDuration(new Uint8Array(await fileData.arrayBuffer()), fileFormat.mime);
     } catch { return new Response(JSON.stringify({ code: 'AUDIO_DURATION_UNAVAILABLE', error: 'Could not verify audio duration' }), { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }); }
     stage = 'quota';
     const { data: profile, error: profileError } = await admin.from('profiles')

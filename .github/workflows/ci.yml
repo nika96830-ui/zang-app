@@ -81,6 +81,9 @@ jobs:
       - name: Type-check Edge Function entry points
         run: npm exec --yes --package=deno@2.9.6 -- deno check --node-modules-dir=none --no-lock supabase/functions/*/index.ts
 
+      - name: Run Edge Function audio regression tests
+        run: npm exec --yes --package=deno@2.9.6 -- deno test --node-modules-dir=none --no-lock --allow-env --allow-read=tests/edge/fixtures tests/edge/audio-duration.deno.ts
+
   database:
     name: PostgreSQL migrations and RLS
     runs-on: ubuntu-24.04

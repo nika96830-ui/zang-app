@@ -16,18 +16,23 @@ import { usePushNotifications } from './hooks/usePushNotifications';
 import { useI18n } from './i18n/I18nProvider';
 
 export default function App() {
-  const { isOnline, meetings, toggleTask } = useOffline();
-  const { isAuthenticated, loading } = useAuth();
+  const { isOnline, meetings, toggleTask, loading: meetingsLoading, error: meetingsError, refresh } = useOffline();
+  const { user, isAuthenticated, isPasswordRecovery, loading } = useAuth();
   const { t } = useI18n();
   useTheme();
   usePushNotifications();
 
   const location = useLocation();
-  const hideNav =
-    location.pathname.startsWith('/meeting/') ||
-    !isAuthenticated ||
-    location.pathname === '/' ||
-    location.pathname.startsWith('/auth');
+
+  if (isPasswordRecovery) {
+    return (
+      <div className="app-shell">
+        <main className="app-content" style={{ paddingBottom: 0 }}>
+          <AuthPage initialMode="reset" />
+        </main>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -43,7 +48,7 @@ export default function App() {
         <main className="app-content" style={{ paddingBottom: 0 }}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/auth" element={<AuthPage initialMode={new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login'} />} />
             <Route path="/terms" element={<LegalPage doc="terms" />} />
             <Route path="/privacy" element={<LegalPage doc="privacy" />} />
             <Route path="/refund" element={<LegalPage doc="refund" />} />
@@ -55,19 +60,27 @@ export default function App() {
     );
   }
 
+  const hideNav = location.pathname.startsWith('/meeting/') || location.pathname.startsWith('/auth');
+
   return (
     <div className="app-shell">
-      {!isOnline && <div className="offline-banner">{t.offlineBanner}</div>}
+      {!isOnline && <div className="offline-banner">{t.offlineSessionBanner}</div>}
+      {meetingsError && (
+        <div role="alert" style={{ padding: 16, color: 'var(--danger)' }}>
+          {t.errors.network}
+          <button className="btn btn-secondary" onClick={() => void refresh()} style={{ marginLeft: 12 }}>{t.retry}</button>
+        </div>
+      )}
       <Onboarding />
       <main className="app-content">
         <Routes>
-          <Route path="/" element={<MeetingsPage meetings={meetings} />} />
+          <Route path="/" element={meetingsLoading && !meetings.length ? <div className="empty-state" role="status">{t.loading}</div> : <MeetingsPage meetings={meetings} />} />
           <Route path="/auth" element={<Navigate to="/" replace />} />
           <Route path="/terms" element={<LegalPage doc="terms" />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/refund" element={<LegalPage doc="refund" />} />
-          <Route path="/meeting/:id" element={<MeetingDetailPage meetings={meetings} onToggleTask={toggleTask} />} />
-          <Route path="/record" element={<RecordPage />} />
+          <Route path="/meeting/:id" element={<MeetingDetailPage key={`${user?.id}:${location.pathname}`} meetings={meetings} ownerId={user?.id} isOnline={isOnline} onRefresh={refresh} onToggleTask={toggleTask} />} />
+          <Route path="/record" element={<RecordPage key={user?.id} ownerId={user?.id} onProcessed={refresh} />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
