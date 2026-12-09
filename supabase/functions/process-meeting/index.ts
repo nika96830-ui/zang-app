@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { parseBuffer } from 'npm:music-metadata@11.9.0';
+import { verifyAudioDuration } from '../_shared/audio-duration.ts';
 import { getUsagePeriod } from '../_shared/usage-quota.js';
 
 // Minimal generated-schema contract for the tables/RPC used by this Edge Function.
@@ -214,10 +214,7 @@ serve(async (req) => {
     stage = 'audio_duration';
     let durationSeconds: number;
     try {
-      const metadata = await parseBuffer(new Uint8Array(await fileData.arrayBuffer()), { mimeType: fileFormat.mime }, { duration: true });
-      const duration = metadata.format.duration;
-      if (!duration || !Number.isFinite(duration) || duration <= 0) throw new Error('Invalid duration');
-      durationSeconds = Math.ceil(duration);
+      durationSeconds = await verifyAudioDuration(new Uint8Array(await fileData.arrayBuffer()), fileFormat.mime);
     } catch { return new Response(JSON.stringify({ code: 'AUDIO_DURATION_UNAVAILABLE', error: 'Could not verify audio duration' }), { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }); }
     stage = 'quota';
     const { data: profile, error: profileError } = await admin.from('profiles')

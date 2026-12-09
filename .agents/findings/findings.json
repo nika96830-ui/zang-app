@@ -22,8 +22,35 @@
       "resolution": "Маршрут / показывает нижнее меню после входа. Локальный тест с подменой Supabase прошёл в Chromium и WebKit.",
       "status": "verified",
       "title": "Нижнее меню скрыто на экране встреч после входа"
+    },
+    {
+      "cause": "В WebM, созданном потоковой записью, заголовок может не содержать длительность. Использованный Matroska-парсер не вычисляет её по аудиопакетам.",
+      "evidence": [
+        "supabase/functions/_shared/audio-duration.ts",
+        "supabase/functions/process-meeting/index.ts",
+        "tests/edge/audio-duration.deno.ts",
+        "tests/edge/fixtures/streamed-opus.webm"
+      ],
+      "id": "F-002",
+      "impact": "Записи с iPhone успешно загружаются в Preview Gate 02, но встреча остаётся без расшифровки.",
+      "observation": "9 декабря 2026 года между 14:11 и 14:17 по Баку в zang-test пять WebM-записей сохранились в хранилище, а process-meeting вернул 422. На синтетическом потоковом WebM исходный парсер не возвращает длительность.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:4aef0c43680118125bb6e12ac273b25ae7427873456c903be0d6037ef4674ad2",
+        "evidence_sha256": {
+          "supabase/functions/_shared/audio-duration.ts": "sha256:0cf8428e27f79e19449d1184014b659f85918137f1d9121439e18268fde0f506",
+          "supabase/functions/process-meeting/index.ts": "sha256:f7a1b37e84f475c34946dbf73dbb0ae35b8c0a9296b5e93a3e3251ea23fa604e",
+          "tests/edge/audio-duration.deno.ts": "sha256:6caaffc2e6a2788eec7ba16ac4390a03fd441150cd2df735d88dea3e68c0395e",
+          "tests/edge/fixtures/streamed-opus.webm": "sha256:29f0c9f3492bf71cae6e97c4a070f5743e36025c8d324f7101e2f14d4a0551d9"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "В Deno проверить потоковый WebM Opus без длительности в заголовке и отклонение повреждённого файла. После разрешённого обновления zang-test повторить короткую проверку записи в Safari iPhone и подтвердить завершение расшифровки.",
+      "resolution": "Для WebM сервер вычисляет длительность по временным меткам аудиодорожек и округляет вверх до резервирования квоты. Два регрессионных теста Deno прошли локально. Развёрнутая функция zang-test требует отдельной проверки.",
+      "status": "fixed_unverified",
+      "title": "Обработка потокового WebM останавливается на проверке длительности"
     }
   ],
-  "next_id": 2,
+  "next_id": 3,
   "schema_version": 1
 }
