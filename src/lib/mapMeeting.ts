@@ -31,6 +31,7 @@ export function mapMeeting(row: any, tasks: any[] = []): Meeting {
     date: row.created_at || new Date().toISOString(),
     duration: row.duration || '',
     status: mapStatus(row.status),
+    hasRecording: typeof row.audio_path === 'string' && row.audio_path.length > 0,
     participants: row.participants || [],
     summary: row.summary || '',
     tasks: (tasks.length ? tasks : row.tasks || []).map(mapTask),

@@ -12,8 +12,8 @@
       "project_os_finding_proof": {
         "capture_input_sha256": "sha256:4d0f9cf6242305d81166c3592ca6f47f897722d6b6720c754cf2924755ee1a6c",
         "evidence_sha256": {
-          "src/App.tsx": "sha256:d726737e7fff1fbed0f259765c544890123d4dca1dc7682bf7e7c80283707f6e",
-          "tests/browser/smoke.mjs": "sha256:7f8c0aa952f93fcfa3029935c9c953764e0d14ab2a8383ee8c60faf50d0c6b1b"
+          "src/App.tsx": "sha256:8a478c5e0f214cf2258b346c258a55abc52e2f382efb2055d054a0a5415ae36b",
+          "tests/browser/smoke.mjs": "sha256:9b69490a4af7c4f6e4f55a8def3ad6803cac9f4d8e7b4a98b1cacef65027c16d"
         },
         "owner": "engineering-project-os",
         "schema_version": 1
@@ -38,7 +38,7 @@
         "capture_input_sha256": "sha256:4aef0c43680118125bb6e12ac273b25ae7427873456c903be0d6037ef4674ad2",
         "evidence_sha256": {
           "supabase/functions/_shared/audio-duration.ts": "sha256:0cf8428e27f79e19449d1184014b659f85918137f1d9121439e18268fde0f506",
-          "supabase/functions/process-meeting/index.ts": "sha256:f7a1b37e84f475c34946dbf73dbb0ae35b8c0a9296b5e93a3e3251ea23fa604e",
+          "supabase/functions/process-meeting/index.ts": "sha256:e831fdb90684a677af764eae42918fa4534835a94a1caac13907527e17713b93",
           "tests/edge/audio-duration.deno.ts": "sha256:6caaffc2e6a2788eec7ba16ac4390a03fd441150cd2df735d88dea3e68c0395e",
           "tests/edge/fixtures/streamed-opus.webm": "sha256:29f0c9f3492bf71cae6e97c4a070f5743e36025c8d324f7101e2f14d4a0551d9"
         },

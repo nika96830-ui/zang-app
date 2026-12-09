@@ -14,6 +14,7 @@ export interface Meeting {
   date: string;
   duration: string;
   status: MeetingStatus;
+  hasRecording?: boolean;
   participants: string[];
   summary: string;
   tasks: Task[];

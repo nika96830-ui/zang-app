@@ -79,7 +79,7 @@ export default function App() {
           <Route path="/terms" element={<LegalPage doc="terms" />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/refund" element={<LegalPage doc="refund" />} />
-          <Route path="/meeting/:id" element={<MeetingDetailPage key={user?.id} meetings={meetings} onToggleTask={toggleTask} />} />
+          <Route path="/meeting/:id" element={<MeetingDetailPage key={`${user?.id}:${location.pathname}`} meetings={meetings} ownerId={user?.id} isOnline={isOnline} onRefresh={refresh} onToggleTask={toggleTask} />} />
           <Route path="/record" element={<RecordPage key={user?.id} ownerId={user?.id} onProcessed={refresh} />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -20,9 +20,9 @@ const { recordingDownloadName } = load('src/lib/recordingDraft.ts');
 const zip = load('src/lib/meetingZip.ts', {}, { TextEncoder, Uint8Array, Uint32Array, DataView });
 const flatten = (o, p = '') => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => typeof v === 'object' ? Object.entries(flatten(v, p + k + '.')) : [[p + k, v]]));
 const locales = ['az', 'de', 'en', 'ru', 'tr'];
-test('all 5 dictionaries have 123 explicit keys and matching placeholders', () => {
+test('all 5 dictionaries have 126 explicit keys and matching placeholders', () => {
     const ru = flatten(DICTS.ru);
-    assert.equal(Object.keys(ru).length, 123);
+    assert.equal(Object.keys(ru).length, 126);
     assert.deepEqual(Object.keys(DICTS).sort(), locales);
     assert.doesNotMatch(source('src/i18n/messages.ts'), /\.\.\.ru\b/);
     const placeholders = s => (s.match(/\{\w+\}/g) || []).sort();
@@ -91,6 +91,99 @@ test('AI rejects a stale draft owner before uploading', async () => { const h = 
 test('AI preserves German, passes original MIME and invokes existing server gate exactly once', async () => { const h = aiHarness(); await h.processRecording(new Blob(['x'], { type: 'audio/mp4' }), 'm', 'de', 'a'); assert.match(h.calls[0][1], /^a\/.+\.m4a$/); assert.equal(h.calls[0][2].contentType, 'audio/mp4'); const invokes = h.calls.filter(c => c[0] === 'invoke'); assert.equal(invokes.length, 1); assert.equal(invokes[0][1], 'process-meeting'); assert.equal(invokes[0][2].body.language, 'de'); assert.equal(invokes[0][2].body.meetingId, 'm'); });
 test('AI propagates server quota error/reset and scopes failure update', async () => { const h = aiHarness({ code: 'MONTHLY_AUDIO_LIMIT_REACHED' }); await assert.rejects(h.processRecording(new Blob(['x'], { type: 'audio/mp4' }), 'm', 'de', 'a'), e => e.name === 'UsageLimitError' && e.code === 'MONTHLY_AUDIO_LIMIT_REACHED' && e.resetAt === '2027-01-01'); assert.ok(h.calls.some(c => c[0] === 'eq' && c[1] === 'user_id' && c[2] === 'a')); });
 test('ambiguous processing failure does not mark the server winner failed or retry', async () => { const h = aiHarness({ ambiguous: true }); await assert.rejects(h.processRecording(new Blob(['x'], { type: 'audio/mp4' }), 'm', 'de', 'a'), /PROCESS_FAILED/); assert.equal(h.calls.filter(c => c[0] === 'update').length, 0); assert.equal(h.calls.filter(c => c[0] === 'invoke').length, 1); });
+test('retry invokes the existing meeting once without uploading or writing client-side rows', async () => {
+    const h = aiHarness();
+    await h.retryMeetingProcessing('m', 'a', 'de');
+    assert.equal(h.calls.length, 1);
+    const [operation, name, { body }] = h.calls[0];
+    assert.equal(operation, 'invoke');
+    assert.equal(name, 'process-meeting');
+    assert.equal(JSON.stringify(body), JSON.stringify({ action: 'retry', meetingId: 'm', language: 'de' }));
+});
+test('retry rejects a changed owner and surfaces an existing admission or quota denial', async () => {
+    const switched = aiHarness({ initial: 'b' });
+    await assert.rejects(switched.retryMeetingProcessing('m', 'a', 'en'), /AUTH_REQUIRED/);
+    assert.equal(switched.calls.length, 0);
+    for (const code of ['MEETING_RETRY_UNAVAILABLE', 'MEETING_ALREADY_PROCESSED', 'MONTHLY_AUDIO_LIMIT_REACHED']) {
+        const h = aiHarness({ code });
+        await assert.rejects(h.retryMeetingProcessing('m', 'a', 'en'), error =>
+            code === 'MONTHLY_AUDIO_LIMIT_REACHED'
+                ? error.name === 'UsageLimitError' && error.code === code
+                : error.message === 'MEETING_RETRY_UNAVAILABLE');
+        assert.equal(h.calls.length, 1);
+    }
+});
+function edgeRetryHarness({ status = 'failed', ownsMeeting = true, alreadyClaimed = false } = {}) {
+    let handler;
+    const calls = [];
+    const meeting = { id: 'm', user_id: 'a', audio_path: 'a/saved.webm', status };
+    const user = {
+        auth: { getUser: async () => ({ data: { user: { id: 'a' } } }) },
+        from(table) {
+            assert.equal(table, 'meetings');
+            const filters = {};
+            const query = {
+                eq(key, value) { filters[key] = value; return query; },
+                async single() {
+                    assert.deepEqual(filters, { id: 'm', user_id: 'a' });
+                    return ownsMeeting ? { data: meeting } : { error: new Error('No visible meeting') };
+                },
+            };
+            return { select: () => query };
+        },
+        storage: { from: () => ({
+            async download(path) { calls.push(['download', path]); return { error: new Error('End of test') }; },
+        }) },
+    };
+    const admin = {
+        from(table) {
+            assert.equal(table, 'meeting_processing_claims');
+            calls.push(['claims']);
+            const filters = {};
+            const query = {
+                eq(key, value) { filters[key] = value; return query; },
+                async maybeSingle() {
+                    assert.deepEqual(filters, { meeting_id: 'm', user_id: 'a' });
+                    return { data: alreadyClaimed ? { meeting_id: 'm' } : null };
+                },
+            };
+            return { select: () => query };
+        },
+    };
+    load('supabase/functions/process-meeting/index.ts', {
+        'https://deno.land/std@0.168.0/http/server.ts': { serve: fn => { handler = fn; } },
+        'https://esm.sh/@supabase/supabase-js@2': { createClient: (_url, _key, options) => options ? user : admin },
+        '../_shared/audio-duration.ts': {},
+        '../_shared/usage-quota.js': {},
+    }, {
+        Deno: { env: { get: key => ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_ANON_KEY', 'OPENAI_API_KEY'].includes(key) ? 'mock' : undefined } },
+        Response, console: { error: () => {} },
+    });
+    return {
+        calls,
+        invoke: () => handler(new Request('https://test.invalid/functions/v1/process-meeting', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer mock' },
+            body: JSON.stringify({ action: 'retry', meetingId: 'm' }),
+        })),
+    };
+}
+test('Edge retry checks owner, failed status and previous claim before using saved audio', async () => {
+    const foreign = edgeRetryHarness({ ownsMeeting: false });
+    assert.equal((await foreign.invoke()).ok, false);
+    assert.deepEqual(foreign.calls, []);
+    const ready = edgeRetryHarness({ status: 'completed' });
+    assert.equal((await ready.invoke()).status, 409);
+    assert.deepEqual(ready.calls, []);
+    const claimed = edgeRetryHarness({ alreadyClaimed: true });
+    const response = await claimed.invoke();
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, 'MEETING_RETRY_UNAVAILABLE');
+    assert.deepEqual(claimed.calls, [['claims']]);
+    const eligible = edgeRetryHarness();
+    await eligible.invoke();
+    assert.deepEqual(eligible.calls, [['claims'], ['download', 'a/saved.webm']]);
+});
 test('unknown/empty audio and prototype-name MIME rejected before any upload', async () => { for (const b of [new Blob(['x']), new Blob(['x'], { type: 'constructor' }), new Blob([], { type: 'audio/mp4' })]) {
     const h = aiHarness();
     await assert.rejects(h.processRecording(b, 'm', 'de', 'a'));

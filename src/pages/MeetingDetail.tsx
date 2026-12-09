@@ -2,20 +2,27 @@ import { useParams, useNavigate } from 'react-router-dom';
 import type { Meeting } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
 import { exportToNotion, exportToTrello } from '../services/export';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { downloadMeetingZip } from '../services/meetingExport';
+import { retryMeetingProcessing, UsageLimitError } from '../services/ai';
 
 interface Props {
   meetings: Meeting[];
+  ownerId?: string;
+  isOnline: boolean;
+  onRefresh: () => Promise<void>;
   onToggleTask: (meetingId: string, taskId: string) => void;
 }
 
-export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
+export function MeetingDetailPage({ meetings, ownerId, isOnline, onRefresh, onToggleTask }: Props) {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, locale } = useI18n();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<'failed' | 'unavailable' | 'limit'>();
+  const retryBusy = useRef(false);
   const meeting = meetings.find((m) => m.id === id);
 
   if (!meeting) {
@@ -44,12 +51,40 @@ export function MeetingDetailPage({ meetings, onToggleTask }: Props) {
     }
   };
 
+  const retry = async () => {
+    if (!ownerId || !isOnline || meeting.status !== 'failed' || !meeting.hasRecording || retryBusy.current || retryError === 'unavailable') return;
+    retryBusy.current = true;
+    setRetryError(undefined);
+    setRetrying(true);
+    try {
+      await retryMeetingProcessing(meeting.id, ownerId, locale);
+    } catch (error) {
+      if (error instanceof UsageLimitError) setRetryError('limit');
+      else if (error instanceof Error && error.message === 'MEETING_RETRY_UNAVAILABLE') setRetryError('unavailable');
+      else setRetryError('failed');
+    } finally {
+      await onRefresh();
+      retryBusy.current = false;
+      setRetrying(false);
+    }
+  };
+
   return (
     <div style={{ padding: '16px 16px 40px' }}>
       <button className="btn btn-secondary" onClick={() => navigate('/')} style={{ marginBottom: 16 }}>{t.meeting.back}</button>
       <h1 style={{ fontSize: '1.4rem', color: 'var(--forest)', marginBottom: 8 }}>{meeting.title || t.meetings.newMeeting}</h1>
       {meeting.status === 'failed' ? (
-        <div className="empty-state" role="alert">{t.meetingFailed}</div>
+        <div className="empty-state">
+          {retrying ? <p role="status">{t.meeting.processingTitle}</p> : <p>{t.meetingFailed}</p>}
+          {meeting.hasRecording && ownerId && retryError !== 'unavailable' && (
+            <button className="btn btn-primary" disabled={retrying || !isOnline} onClick={() => void retry()}>
+              {retrying ? t.loading : t.meeting.retryProcessing}
+            </button>
+          )}
+          {retryError === 'failed' && <p role="alert">{t.meeting.retryFailed}</p>}
+          {retryError === 'unavailable' && <p role="alert">{t.meeting.retryUnavailable}</p>}
+          {retryError === 'limit' && <p role="alert">{t.record.limitReached}</p>}
+        </div>
       ) : meeting.status === 'processing' || meeting.status === 'recording' ? (
         <div className="empty-state">
           <p>{t.meeting.processingTitle}</p>

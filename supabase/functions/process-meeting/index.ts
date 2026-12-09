@@ -26,6 +26,10 @@ type Database = {
         Update: { meeting_id?: string; user_id?: string; title?: string; assignee?: string | null; due_date?: string | null; completed?: boolean };
         Relationships: [];
       };
+      meeting_processing_claims: {
+        Row: { meeting_id: string; user_id: string };
+        Insert: { meeting_id: string; user_id: string }; Update: Record<string, never>; Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -186,10 +190,23 @@ serve(async (req) => {
     if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } });
     ownerId = user.id; admin = createClient<Database>(supabaseUrl, serviceKey);
     stage = 'meeting_lookup';
-    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title').eq('id', meetingId).eq('user_id', user.id).single();
+    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title, status').eq('id', meetingId).eq('user_id', user.id).single();
     if (meetingError || !meeting) throw new Error('Meeting not found');
     const path = meeting.audio_path; if (typeof path !== 'string' || !path.startsWith(`${user.id}/`) || path.split('/').some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === '.' || part === '..') || (audioPath !== undefined && audioPath !== path)) throw new Error('Recording path is invalid');
-    if (body.action !== undefined && body.action !== 'check-ai-configuration') throw new Error('Unsupported action');
+    if (body.action === 'retry') {
+      if (meeting.status !== 'failed') {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+      // A previous admission may already have reached the provider, even when the status is failed.
+      const { data: previousClaim, error: previousClaimError } = await admin.from('meeting_processing_claims')
+        .select('meeting_id').eq('meeting_id', meeting.id).eq('user_id', user.id).maybeSingle();
+      if (previousClaimError) throw new Error('Unable to verify previous meeting processing');
+      if (previousClaim) {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+    } else if (body.action !== undefined && body.action !== 'check-ai-configuration') {
+      throw new Error('Unsupported action');
+    }
     // Authenticated owner-only metadata checks never download audio, reserve quota,
     // claim processing, or call an inference endpoint. They do not prove billing.
     if (body.action === 'check-ai-configuration') {
