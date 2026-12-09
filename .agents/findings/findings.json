@@ -1,5 +1,29 @@
 {
-  "schema_version": 1,
-  "next_id": 1,
-  "findings": []
+  "findings": [
+    {
+      "cause": "Условие отображения нижнего меню исключало маршрут / как для гостя, так и для вошедшего пользователя.",
+      "evidence": [
+        "src/App.tsx",
+        "tests/browser/smoke.mjs"
+      ],
+      "id": "F-001",
+      "impact": "На стартовом экране авторизованный пользователь не видит вкладку «Запись» и не может перейти к ней через меню.",
+      "observation": "В Preview Gate 02 на 9e38955 экран «Встречи» открыт без нижнего меню. Браузерный тест на ширине 390 px воспроизвёл отсутствие ссылки Record.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:4d0f9cf6242305d81166c3592ca6f47f897722d6b6720c754cf2924755ee1a6c",
+        "evidence_sha256": {
+          "src/App.tsx": "sha256:d726737e7fff1fbed0f259765c544890123d4dca1dc7682bf7e7c80283707f6e",
+          "tests/browser/smoke.mjs": "sha256:7f8c0aa952f93fcfa3029935c9c953764e0d14ab2a8383ee8c60faf50d0c6b1b"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "В Chromium и WebKit после входа при 390 × 844 дождаться пустого списка встреч, перейти к записи через нижнее меню и убедиться, что меню видно после возврата. На публичной странице меню не отображается.",
+      "resolution": "Маршрут / показывает нижнее меню после входа. Локальный тест с подменой Supabase прошёл в Chromium и WebKit.",
+      "status": "verified",
+      "title": "Нижнее меню скрыто на экране встреч после входа"
+    }
+  ],
+  "next_id": 2,
+  "schema_version": 1
 }

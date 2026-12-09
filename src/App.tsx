@@ -23,11 +23,6 @@ export default function App() {
   usePushNotifications();
 
   const location = useLocation();
-  const hideNav =
-    location.pathname.startsWith('/meeting/') ||
-    !isAuthenticated ||
-    location.pathname === '/' ||
-    location.pathname.startsWith('/auth');
 
   if (isPasswordRecovery) {
     return (
@@ -64,6 +59,8 @@ export default function App() {
       </div>
     );
   }
+
+  const hideNav = location.pathname.startsWith('/meeting/') || location.pathname.startsWith('/auth');
 
   return (
     <div className="app-shell">
