@@ -1,5 +1,7 @@
 // Provider-neutral helpers. Provider-specific parsing and the exact signature scheme
 // must be filled in after the payment provider's documentation is confirmed.
+import { TIME_TOPUP_SECONDS } from './usage-quota.js';
+
 const PLANS = ['free', 'freelance', 'team'];
 const STATUSES = ['active', 'trialing', 'past_due', 'canceled', 'expired'];
 
@@ -22,6 +24,21 @@ export function normalizeSubscriptionEvent(input) {
     p_period_start: start ? start.toISOString() : null, p_period_end: end ? end.toISOString() : null,
     p_cancel_at_period_end: e.cancelAtPeriodEnd === true,
   };
+}
+
+// A confirmed "+5 hours" time top-up purchase (docs/BILLING.md: 18,000 seconds for 9 AZN,
+// without buying a new plan). Only this one package is approved today, so secondsToAdd must
+// match TIME_TOPUP_SECONDS exactly — this intentionally fails closed rather than guessing at a
+// per-amount price for a package GERCON has not been confirmed to offer. Extend the allowed set
+// here (not by loosening this check ad hoc) once a second package is approved.
+export function normalizeTopupEvent(input) {
+  const e = input ?? {};
+  const bad = (reason) => { throw new Error('INVALID_TOPUP_EVENT: ' + reason); };
+  if (typeof e.provider !== 'string' || !e.provider) bad('provider');
+  if (typeof e.eventId !== 'string' || !e.eventId) bad('eventId');
+  if (typeof e.userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e.userId)) bad('userId');
+  if (e.secondsToAdd !== TIME_TOPUP_SECONDS) bad('secondsToAdd');
+  return { p_provider: e.provider, p_event_id: e.eventId, p_user_id: e.userId, p_seconds: e.secondsToAdd };
 }
 
 // Generic HMAC-SHA256 check with constant-time comparison. Confirm the provider's real scheme

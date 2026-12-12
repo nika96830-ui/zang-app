@@ -2,7 +2,8 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 import { parseBuffer } from 'npm:music-metadata@11.9.0';
-import { getUsagePeriod } from '../_shared/usage-quota.js';
+import { getUsagePeriod, computeBonusConsumption } from '../_shared/usage-quota.js';
+import { corsHeaders, isRejectedOrigin } from '../_shared/cors.ts';
 
 // Minimal generated-schema contract for the tables/RPC used by this Edge Function.
 // Keeping the real row and argument shapes typed prevents Supabase's untyped default
@@ -11,7 +12,7 @@ type Database = {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; plan: string; subscription_status: string | null; current_period_start: string | null; current_period_end: string | null };
+        Row: { id: string; plan: string; subscription_status: string | null; current_period_start: string | null; current_period_end: string | null; bonus_seconds_balance: number | null };
         Insert: { id: string }; Update: { plan?: string }; Relationships: [];
       };
       meetings: {
@@ -31,6 +32,7 @@ type Database = {
     Functions: {
       claim_meeting_processing: { Args: { p_user_id: string; p_meeting_id: string; p_audio_path: string }; Returns: boolean };
       reserve_meeting_ai_usage: { Args: { p_user_id: string; p_meeting_id: string; p_period_start: string; p_monthly_limit: number; p_duration_seconds: number; p_monthly_seconds_limit: number | null }; Returns: Array<{ allowed: boolean; reason: string; used_count: number; used_seconds: number }> };
+      consume_bonus_seconds: { Args: { p_user_id: string; p_seconds: number }; Returns: number };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
@@ -57,9 +59,6 @@ function runtimeKey(mapName: string, legacyName: string): string | undefined {
   return Deno.env.get(legacyName);
 }
 
-// Exact PR preview origin; do not accept wildcard Vercel subdomains.
-const APP_PRODUCTION_ORIGIN = 'https://seyra-chi.vercel.app';
-const PR_PREVIEW_ORIGIN = 'https://zenk-git-fix-zenk-consolidated-security-zangui.vercel.app';
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const MIME_TYPES: Record<string, { extension: string; mime: string }> = {
   webm: { extension: 'webm', mime: 'audio/webm' }, m4a: { extension: 'm4a', mime: 'audio/mp4' }, mp4: { extension: 'mp4', mime: 'audio/mp4' },
@@ -157,19 +156,17 @@ function safeError(error: unknown): string {
   return ['Monthly meeting quota exceeded', 'insufficient_quota', 'invalid_api_key', 'OPENAI_API_KEY is not configured', 'Supabase configuration is missing'].includes(message) ? message : 'Processing failed';
 }
 
-function corsHeaders(origin: string) { return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }; }
-
 serve(async (req) => {
   let meetingId: string | undefined; let ownerId: string | undefined; let admin: SupabaseClient<Database> | undefined; let userClient: SupabaseClient<Database> | undefined; let headers: Record<string, string> = {}; let processingStarted = false; const missingConfiguration: string[] = []; let stage = 'request'; let providerStatus: number | undefined;
   try {
     // CORS is not an authorization boundary. Every processing request still verifies the
     // Supabase JWT and checks meeting ownership before using the service-role client.
-    // Keep ALLOWED_ORIGIN optional because the documented setup does not require this secret.
-    const configured = Deno.env.get('ALLOWED_ORIGIN');
-    const origin = configured ? new URL(configured).origin : '*';
+    // Keep ALLOWED_ORIGIN optional because the documented setup does not require this secret;
+    // the allow-list of known ZANG origins (shared with the other Edge Functions) covers the
+    // default case. See supabase/functions/_shared/cors.ts for the shared allow-list.
     const requestOrigin = req.headers.get('Origin');
-    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN || requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
-    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+    headers = corsHeaders(requestOrigin);
+    if (isRejectedOrigin(requestOrigin)) return new Response('Origin not allowed', { status: 403, headers });
     if (req.method === 'OPTIONS') return new Response('ok', { headers });
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers });
     if (!/^Bearer\s+\S+$/i.test(req.headers.get('Authorization') || '')) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers });
@@ -223,7 +220,7 @@ serve(async (req) => {
     } catch { return new Response(JSON.stringify({ code: 'AUDIO_DURATION_UNAVAILABLE', error: 'Could not verify audio duration' }), { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }); }
     stage = 'quota';
     const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('plan, subscription_status, current_period_start, current_period_end').eq('id', user.id).single();
+      .select('plan, subscription_status, current_period_start, current_period_end, bonus_seconds_balance').eq('id', user.id).single();
     if (profileError) throw new Error('Unable to read plan');
     let allowance;
     try { allowance = getUsagePeriod(profile); }
@@ -243,6 +240,23 @@ serve(async (req) => {
         usedSeconds: reservation?.used_seconds ?? 0, secondsLimit: allowance.monthlySecondsLimit,
         used: reservation?.used_count ?? 0, limit: allowance.monthlyMeetingLimit, resetAt: allowance.resetAt,
       }), { status: audioLimit || countLimit ? 429 : 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+    }
+    // This reservation's combined (base + top-up) ceiling may have been partly covered by the
+    // paid time top-up (docs/BILLING.md "+5 hours"). Spend exactly that many bonus seconds now
+    // so the next period doesn't regenerate seconds that were already used. Best-effort: a
+    // failure here must not undo an admitted, quota-reserved meeting (that would double-charge
+    // the user's monthly/seconds count without giving back the recording), so it only logs —
+    // a stuck bonus balance can be reconciled later from ai_usage_events + topup_events, while a
+    // silently lost recording cannot be recovered at all.
+    const bonusSecondsToSpend = computeBonusConsumption({
+      baseSecondsLimit: allowance.baseSecondsLimit,
+      usedSecondsAfterReservation: reservation.used_seconds ?? 0,
+      durationSeconds,
+      bonusSecondsAvailable: allowance.bonusSecondsAvailable,
+    });
+    if (bonusSecondsToSpend > 0) {
+      const { error: bonusError } = await admin.rpc('consume_bonus_seconds', { p_user_id: user.id, p_seconds: bonusSecondsToSpend });
+      if (bonusError) console.error('process-meeting bonus consumption failed', JSON.stringify({ meetingId, bonusSecondsToSpend }));
     }
     // Commit a service-only, non-expiring admission record before any provider call.
     // A duplicate must not modify the winner's status or create another set of tasks.
