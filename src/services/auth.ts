@@ -15,6 +15,20 @@ export async function signIn(email: string, password: string) {
   return data;
 }
 
+export const PASSWORD_RESET_PATH = '/auth/reset-password';
+
+export async function requestPasswordReset(email: string) {
+  const redirectTo = new URL(PASSWORD_RESET_PATH, window.location.origin).href;
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+  // Keep the result identical for existing and unknown addresses.
+  if (error && error.code !== 'user_not_found') throw error;
+}
+
+export async function saveRecoveredPassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;

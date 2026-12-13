@@ -7,6 +7,8 @@ import { MeetingDetailPage } from './pages/MeetingDetail';
 import { RecordPage } from './pages/Record';
 import { SettingsPage } from './pages/Settings';
 import { AuthPage } from './pages/Auth';
+import { PasswordResetPage } from './pages/PasswordReset';
+import { PASSWORD_RESET_PATH } from './services/auth';
 import { LandingPage } from './pages/Landing';
 import { LegalPage } from './pages/Legal';
 import { useOffline } from './hooks/useOffline';
@@ -17,7 +19,7 @@ import { useI18n } from './i18n/I18nProvider';
 
 export default function App() {
   const { isOnline, meetings, toggleTask } = useOffline();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, isPasswordRecovery, finishPasswordRecovery } = useAuth();
   const { t } = useI18n();
   useTheme();
   usePushNotifications();
@@ -33,6 +35,16 @@ export default function App() {
     return (
       <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: 'var(--muted)' }}>{t.loading}</div>
+      </div>
+    );
+  }
+
+  if (location.pathname.replace(/\/$/, '') === PASSWORD_RESET_PATH || isPasswordRecovery) {
+    return (
+      <div className="app-shell">
+        <main className="app-content" style={{ paddingBottom: 0 }}>
+          <PasswordResetPage hasRecoverySession={isPasswordRecovery} onExit={finishPasswordRecovery} />
+        </main>
       </div>
     );
   }
