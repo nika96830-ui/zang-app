@@ -11,6 +11,14 @@ const labels = {
   en: {month:'month',year:'year',extra:'+5 hours',buy:'Buy',notice:'Plan preview. Payments are disabled. Your subscription and balance are unchanged.'},
   de: {month:'Monat',year:'Jahr',extra:'+5 Stunden',buy:'Kaufen',notice:'Tarifvorschau. Zahlungen sind deaktiviert. Abo und Guthaben bleiben unverändert.'}
 };
+const teamSeats = {
+  az: '5 nəfərədək',
+  en: 'Up to 5 people',
+  tr: '5 kişiye kadar',
+  ru: 'До 5 человек',
+  de: 'Bis zu 5 Personen',
+};
+
 const status = {
   az: ['Test ödənişi', 'Ödəniş sınağı açılmadı. Yenidən cəhd edin.', 'Sınaq rejimi. Pul tutulmur.'],
   en: ['Test checkout', 'Could not open test checkout. Try again.', 'Preview mode. No money is charged.'],
@@ -23,17 +31,15 @@ export function BillingPage() {
   const { locale, t } = useI18n();
   const c = labels[locale];
   const prices = pricingForLocale(locale);
+  const teamTitle = t.settings.planTeam + ' · ' + teamSeats[locale];
   type Plan = [offerId: string, title: string, price: string];
   const plans: Plan[] = [
     ['starter', 'Starter', prices.starter],
     ['zang-freelance-monthly', t.settings.planFreelance, prices.freelanceMonthly + ' / ' + c.month],
   ];
-  if (prices.freelanceAnnual) {
-    plans.push(['zang-freelance-annual', t.settings.planFreelance, prices.freelanceAnnual + ' / ' + c.year]);
-  }
-  plans.push(['zang-team-monthly', t.settings.planTeam, prices.teamMonthly + ' / ' + c.month]);
+  plans.push(['zang-team-monthly', teamTitle, prices.teamMonthly + ' / ' + c.month]);
   if (prices.teamAnnual) {
-    plans.push(['zang-team-annual', t.settings.planTeam, prices.teamAnnual + ' / ' + c.year]);
+    plans.push(['zang-team-annual', teamTitle, prices.teamAnnual + ' / ' + c.year]);
   }
   plans.push(['zang-addon-5h', c.extra, prices.topup]);
   const navigate = useNavigate();

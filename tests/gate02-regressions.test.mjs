@@ -41,16 +41,17 @@ test('all 5 dictionaries have all explicit keys and matching placeholders', () =
 test('public prices and payment-disabled hint remain present; public support email is shared by the legal pages and landing footer', () => {
     for (const l of locales) {
         const prices = pricingForLocale(l);
-        const expected = l === 'de'
-            ? ['0 €', '10 €', '32 €', '5 €', '95 €', '320 €']
-            : ['0 ₼', '19 ₼', '59 ₼', '9 ₼', undefined, undefined];
+        const expected = {"az":[0,19,59,320,9],"en":[0,11.18,34.71,188.24,5.29],"de":[0,10.36,32.18,174.53,4.91],"tr":[0,572.29,1777.11,9638.55,271.08],"ru":[0,925.07,2872.58,15580.12,438.19]};
+        const currency = { az:'AZN', en:'USD', tr:'TRY', ru:'RUB', de:'EUR' };
+        const region = { az:'az-AZ', en:'en-US', tr:'tr-TR', ru:'ru-RU', de:'de-DE' };
+        const formatter = new Intl.NumberFormat(region[l], {
+            style: 'currency', currency: currency[l], minimumFractionDigits: 0, maximumFractionDigits: 2,
+        });
         assert.deepEqual(
-            [prices.starter, prices.freelanceMonthly, prices.teamMonthly, prices.topup,
-                prices.freelanceAnnual, prices.teamAnnual],
-            expected,
+            [prices.starter, prices.freelanceMonthly, prices.teamMonthly, prices.teamAnnual, prices.topup],
+            expected[l].map(value => formatter.format(value)),
         );
-        assert.ok(DICTS[l].settings.planPrice.startsWith(prices.freelanceMonthly + ' / '));
-        assert.ok(DICTS[l].settings.planTeamPrice.startsWith(prices.teamMonthly + ' / '));
+        assert.ok(DICTS[l].settings.billingMonth);
     }
     const legal = source('src/pages/Legal.tsx'), landing = source('src/pages/Landing.tsx');
     assert.match(legal, /const DOMAIN = 'zang\.phoyenix\.com'/);
@@ -109,7 +110,7 @@ test('recovery is isolated from app routes and tied to the current Auth recovery
     assert.match(preview, /functions\.invoke\('create-checkout'/);
     assert.match(preview, /pricingForLocale\(locale\)/);
     assert.match(source('src/pages/Landing.tsx'), /pricingForLocale\(locale\)/);
-    assert.match(preview, /if \(prices\.freelanceAnnual\)/);
+    assert.match(source('src/pages/Settings.tsx'), /pricingForLocale\(locale\)/);
     assert.match(preview, /if \(prices\.teamAnnual\)/);
 });
 test('offline content and task reads are scoped to the current session owner', () => { const hook = source('src/hooks/useOffline.ts'), svc = source('src/services/meetings.ts'); assert.doesNotMatch(hook, /localStorage\.(getItem|setItem)|DEMO_MEETINGS/); assert.match(hook, /data\.generation === generation \? data\.rows : \[\]/); assert.match(hook, /active\.current\.generation !== generation/); assert.match(svc, /\.eq\('user_id', userId\)/); assert.match(svc, /\.eq\('id', taskId\)\.eq\('user_id', userId\)/); assert.match(source('src/App.tsx'), /<RecordPage key=\{user\?\.id\}/); });

@@ -29,6 +29,7 @@ const copy = {
     freeD: 'Попробовать · базовые протоколы',
     pro: 'Фриланс',
     perMonth: 'мес',
+    perYear: 'год',
     proD: 'До 10 часов записи · авто-задачи · экспорт',
     team: 'Команда',
     teamD: 'До 5 человек · 35 часов (планируется)',
@@ -58,6 +59,7 @@ const copy = {
     freeD: 'Sınaq · əsas protokollar',
     pro: 'Frilans',
     perMonth: 'ay',
+    perYear: 'il',
     proD: '10 saata qədər yazı · avto-tapşırıq',
     team: 'Komanda',
     teamD: '5 nəfərədək · 35 saat (planlaşdırılır)',
@@ -87,6 +89,7 @@ const copy = {
     freeD: 'Try · basic minutes',
     pro: 'Freelance',
     perMonth: 'mo',
+    perYear: 'year',
     proD: 'Up to 10h recording · auto tasks',
     team: 'Team',
     teamD: 'Up to 5 people · 35 hours (planned)',
@@ -116,6 +119,7 @@ const copy = {
     freeD: 'Deneyin · temel tutanak',
     pro: 'Freelance',
     perMonth: 'ay',
+    perYear: 'yıl',
     proD: '10 saate kadar kayıt · otomatik görev',
     team: 'Ekip',
     teamD: '5 kişiye kadar · 35 saat (planlanıyor)',
@@ -145,6 +149,7 @@ const copy = {
   "freeD": "Ausprobieren · grundlegende Protokolle",
   "pro": "Freelance",
   perMonth: 'Monat',
+  perYear: 'Jahr',
   "proD": "Bis zu 10 Stunden Aufnahme · automatische Aufgaben",
   "team": "Team",
   "teamD": "Bis zu 5 Personen · 35 Stunden (geplant)",
@@ -207,7 +212,7 @@ export function LandingPage() {
         <div className="landing-prices">
           <div className="price-card"><h3>{c.free}</h3><p className="price">{prices.starter}</p><p>{c.freeD}</p></div>
           <div className="price-card featured"><h3>{c.pro}</h3><p className="price">{prices.freelanceMonthly} / {c.perMonth}</p><p>{c.proD}</p></div>
-          <div className="price-card"><h3>{c.team}</h3><p className="price">{prices.teamMonthly} / {c.perMonth}</p><p>{c.teamD}</p></div>
+          <div className="price-card"><h3>{c.team}</h3><p className="price">{prices.teamMonthly} / {c.perMonth}</p>{prices.teamAnnual && <p>{prices.teamAnnual} / {c.perYear}</p>}<p>{c.teamD}</p></div>
         </div>
       </section>
 
