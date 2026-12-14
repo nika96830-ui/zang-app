@@ -28,7 +28,16 @@ export function pricingForLocale(locale: Locale) {
   });
   const formatPrice = (azn: number) => {
     const minorUnits = Math.round(azn * units * 1_000_000 / quote);
-    return formatter.format(minorUnits / 100);
+    const amount = minorUnits / 100;
+    if (currency === 'TRY') {
+      const number = formatter.formatToParts(amount)
+        .filter(part => part.type !== 'currency')
+        .map(part => part.value)
+        .join('')
+        .trim();
+      return number + ' TL';
+    }
+    return formatter.format(amount);
   };
   return {
     starter: formatPrice(amountsAzn.starter),

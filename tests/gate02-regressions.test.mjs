@@ -49,7 +49,9 @@ test('public prices and payment-disabled hint remain present; public support ema
         });
         assert.deepEqual(
             [prices.starter, prices.freelanceMonthly, prices.teamMonthly, prices.teamAnnual, prices.topup],
-            expected[l].map(value => formatter.format(value)),
+            expected[l].map(value => l === 'tr'
+                ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(value) + ' TL'
+                : formatter.format(value)),
         );
         assert.ok(DICTS[l].settings.billingMonth);
     }
@@ -112,6 +114,7 @@ test('recovery is isolated from app routes and tied to the current Auth recovery
     assert.match(source('src/pages/Landing.tsx'), /pricingForLocale\(locale\)/);
     assert.match(source('src/pages/Settings.tsx'), /pricingForLocale\(locale\)/);
     assert.match(preview, /if \(prices\.teamAnnual\)/);
+    assert.doesNotMatch(preview, /' \/ ' \+ c\.(month|year)/);
 });
 test('offline content and task reads are scoped to the current session owner', () => { const hook = source('src/hooks/useOffline.ts'), svc = source('src/services/meetings.ts'); assert.doesNotMatch(hook, /localStorage\.(getItem|setItem)|DEMO_MEETINGS/); assert.match(hook, /data\.generation === generation \? data\.rows : \[\]/); assert.match(hook, /active\.current\.generation !== generation/); assert.match(svc, /\.eq\('user_id', userId\)/); assert.match(svc, /\.eq\('id', taskId\)\.eq\('user_id', userId\)/); assert.match(source('src/App.tsx'), /<RecordPage key=\{user\?\.id\}/); });
 test('export service checks server owner, readiness, exact task count and identity before download', () => { const svc = source('src/services/meetingExport.ts'); assert.match(svc, /\.eq\('id', meetingId\)\.eq\('user_id', user\.id\)/); assert.match(svc, /\.eq\('meeting_id', meetingId\)\.eq\('user_id', user\.id\)/); assert.match(svc, /count !== tasks\.length/); assert.match(svc, /current\?\.id !== owner/); assert.match(source('src/pages/MeetingDetail.tsx'), /downloadMeetingZip\(meeting\.id, locale\)/); });

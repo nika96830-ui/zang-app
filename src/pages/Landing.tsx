@@ -28,8 +28,8 @@ const copy = {
     free: 'Старт',
     freeD: 'Попробовать · базовые протоколы',
     pro: 'Фриланс',
-    perMonth: 'мес',
-    perYear: 'год',
+    perMonth: 'Ежемесячно',
+    perYear: 'Ежегодно',
     proD: 'До 10 часов записи · авто-задачи · экспорт',
     team: 'Команда',
     teamD: 'До 5 человек · 35 часов (планируется)',
@@ -58,8 +58,8 @@ const copy = {
     free: 'Start',
     freeD: 'Sınaq · əsas protokollar',
     pro: 'Frilans',
-    perMonth: 'ay',
-    perYear: 'il',
+    perMonth: 'Aylıq',
+    perYear: 'İllik',
     proD: '10 saata qədər yazı · avto-tapşırıq',
     team: 'Komanda',
     teamD: '5 nəfərədək · 35 saat (planlaşdırılır)',
@@ -88,8 +88,8 @@ const copy = {
     free: 'Starter',
     freeD: 'Try · basic minutes',
     pro: 'Freelance',
-    perMonth: 'mo',
-    perYear: 'year',
+    perMonth: 'Monthly',
+    perYear: 'Yearly',
     proD: 'Up to 10h recording · auto tasks',
     team: 'Team',
     teamD: 'Up to 5 people · 35 hours (planned)',
@@ -118,8 +118,8 @@ const copy = {
     free: 'Başlangıç',
     freeD: 'Deneyin · temel tutanak',
     pro: 'Freelance',
-    perMonth: 'ay',
-    perYear: 'yıl',
+    perMonth: 'Aylık',
+    perYear: 'Yıllık',
     proD: '10 saate kadar kayıt · otomatik görev',
     team: 'Ekip',
     teamD: '5 kişiye kadar · 35 saat (planlanıyor)',
@@ -148,8 +148,8 @@ const copy = {
   "free": "Starter",
   "freeD": "Ausprobieren · grundlegende Protokolle",
   "pro": "Freelance",
-  perMonth: 'Monat',
-  perYear: 'Jahr',
+  perMonth: 'Monatlich',
+  perYear: 'Jährlich',
   "proD": "Bis zu 10 Stunden Aufnahme · automatische Aufgaben",
   "team": "Team",
   "teamD": "Bis zu 5 Personen · 35 Stunden (geplant)",
@@ -211,8 +211,8 @@ export function LandingPage() {
         <h2>{c.price}</h2>
         <div className="landing-prices">
           <div className="price-card"><h3>{c.free}</h3><p className="price">{prices.starter}</p><p>{c.freeD}</p></div>
-          <div className="price-card featured"><h3>{c.pro}</h3><p className="price">{prices.freelanceMonthly} / {c.perMonth}</p><p>{c.proD}</p></div>
-          <div className="price-card"><h3>{c.team}</h3><p className="price">{prices.teamMonthly} / {c.perMonth}</p>{prices.teamAnnual && <p>{prices.teamAnnual} / {c.perYear}</p>}<p>{c.teamD}</p></div>
+          <div className="price-card featured"><h3>{c.pro}</h3><p className="price">{prices.freelanceMonthly}</p><p className="landing-badge">{c.perMonth}</p><p>{c.proD}</p></div>
+          <div className="price-card"><h3>{c.team}</h3><p className="price">{prices.teamMonthly}</p><p className="landing-badge">{c.perMonth}</p>{prices.teamAnnual && <p>{prices.teamAnnual}<small style={{ display: 'block' }}>{c.perYear}</small></p>}<p>{c.teamD}</p></div>
         </div>
       </section>
 

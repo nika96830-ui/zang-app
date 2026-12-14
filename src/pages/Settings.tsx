@@ -37,7 +37,7 @@ export function SettingsPage() {
       <section style={{ marginBottom: 24 }}>
         <h2 style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 8 }}>{t.settings.plan}</h2>
         <div className="meeting-card">
-          <strong>{t.settings.planFreelance}</strong> · {prices.freelanceMonthly} / {t.settings.billingMonth}
+          <strong>{t.settings.planFreelance}</strong> · {prices.freelanceMonthly}<div><small>{t.settings.billingMonth}</small></div>
           <p style={{ color: 'var(--muted)', marginTop: 8 }}>{t.settings.planDesc}</p>
           <Link className="btn btn-secondary" to="/billing">{t.settings.plan} →</Link>
         </div>
