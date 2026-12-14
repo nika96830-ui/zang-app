@@ -58,3 +58,22 @@ export async function downloadMeetingTasks(meetingId: string, locale: Locale, fo
     `# ${escapeMarkdown(snapshot.title)}\n\n` + snapshot.tasks.map(t => `- [${t.completed ? 'x' : ' '}] ${escapeMarkdown(t.title)}${t.assignee ? ` (@${escapeMarkdown(t.assignee)})` : ''}${t.due_date ? ` — ${escapeMarkdown(t.due_date)}` : ''}`).join('\n') + '\n';
   await download(new Blob([content], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'text/markdown;charset=utf-8' }), format === 'csv' ? 'zang-tasks.csv' : 'zang-tasks.md', owner);
 }
+
+export async function prepareMeetingAudioDownload(meetingId: string, expectedOwner: string): Promise<string> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || user?.id !== expectedOwner) throw new Error('AUTH_REQUIRED');
+
+  const { data: meeting, error } = await supabase.from('meetings')
+    .select('audio_path').eq('id', meetingId).eq('user_id', user.id).single();
+  const path = meeting?.audio_path;
+  if (error || typeof path !== 'string' || !path.startsWith(user.id + '/')) throw new Error('AUDIO_UNAVAILABLE');
+  const originalExtension = path.split('.').pop()?.toLowerCase() ?? '';
+  const extension = /^(webm|m4a|mp4|mp3|wav|aac|ogg)$/.test(originalExtension) ? originalExtension : 'bin';
+  const { data, error: downloadError } = await supabase.storage.from('recordings')
+    .createSignedUrl(path, 120, { download: 'ZANG-audio.' + extension });
+  if (downloadError || !data?.signedUrl) throw new Error('AUDIO_UNAVAILABLE');
+
+  const { data: { user: current }, error: currentError } = await supabase.auth.getUser();
+  if (currentError || current?.id !== user.id) throw new Error('AUTH_REQUIRED');
+  return data.signedUrl;
+}

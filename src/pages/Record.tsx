@@ -57,6 +57,8 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
   const [statusText, setStatusText] = useState<keyof typeof t.record | ''>('');
   const [limitReached, setLimitReached] = useState(false);
   const [quotaResetAt, setQuotaResetAt] = useState<string | null>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
+  const [microphoneStartupFailed, setMicrophoneStartupFailed] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
@@ -121,20 +123,26 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
     if (!ownerId || !recordConsent || recordingBlob || busyRef.current || mediaRecorderRef.current) return;
     busyRef.current = true;
     setStarting(true);
+    setMicrophoneStartupFailed(false);
+    setStatusText('');
     setInvalidUpload(false);
     setAiConsent(false);
     attemptedRef.current = false;
     setAttempted(false);
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('MIC_UNAVAILABLE');
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!mountedRef.current) { stream.getTracks().forEach(track => track.stop()); return; }
       streamRef.current = stream;
 
       const mimeType = getSupportedMimeType();
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      } catch (error) {
+        if (!mimeType) throw error;
+        recorder = new MediaRecorder(stream);
+      }
 
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
@@ -180,8 +188,10 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
       streamRef.current = null;
       mediaRecorderRef.current = null;
       if (!mountedRef.current) return;
-      setStatusText('micDenied');
-      console.error('Microphone access failed');
+      const permissionDenied = err instanceof Error && ['NotAllowedError', 'SecurityError'].includes(err.name);
+      setStatusText(permissionDenied ? 'micDenied' : 'error');
+      setMicrophoneStartupFailed(true);
+      console.error('Microphone startup failed', err instanceof Error ? err.name : 'unknown');
       await hapticError();
     } finally {
       busyRef.current = false;
@@ -254,6 +264,7 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
       return;
     }
     setInvalidUpload(false);
+    setMicrophoneStartupFailed(false);
     setRecordConsent(false);
     setAiConsent(false);
     attemptedRef.current = false;
@@ -323,7 +334,7 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
         {t.record.hint}
       </p>
       {statusText && !limitReached && <p role="status" style={{ maxWidth: 380, color: 'var(--muted)' }}>{t.record[statusText]}</p>}
-      {statusText === 'micDenied' && <p style={{ maxWidth: 380 }}>{uploadCopy.hint}</p>}
+      {microphoneStartupFailed && <p style={{ maxWidth: 380 }}>{uploadCopy.hint}</p>}
       {invalidUpload && <p role="alert">{uploadCopy.invalid}</p>}
       {!isRecording && !recordingBlob && !processing && (
         <label style={{ maxWidth: 380, marginBottom: 24, textAlign: 'left' }}>
@@ -380,11 +391,12 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
         </div>
       )}
       {!isRecording && !recordingBlob && !processing && (
-        <label style={{ display: 'grid', gap: 8, marginTop: 20, maxWidth: '100%' }}>
-          {uploadCopy.choose}
-          <input type="file" accept=".m4a,.mp4,.mp3,.wav,.webm,.ogg,.aac" disabled={!ownerId || !recordConsent || starting}
+        <div style={{ marginTop: 20 }}>
+          <input ref={filePicker} type="file" hidden accept=".m4a,.mp4,.mp3,.wav,.webm,.ogg,.aac"
             onChange={event => { chooseAudioFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
-        </label>
+          <button type="button" className="btn btn-secondary" disabled={!ownerId || !recordConsent || starting}
+            onClick={() => filePicker.current?.click()}>{uploadCopy.choose}</button>
+        </div>
       )}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

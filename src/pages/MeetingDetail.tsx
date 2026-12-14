@@ -1,3 +1,5 @@
+import { MeetingAudioDownload } from '../components/MeetingAudioDownload';
+import { displayMeetingTitle } from '../lib/meetingTitle';
 import { useParams, useNavigate } from 'react-router-dom';
 import type { Meeting } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
@@ -72,7 +74,10 @@ export function MeetingDetailPage({ meetings, ownerId, isOnline, onRefresh, onTo
   return (
     <div style={{ padding: '16px 16px 40px' }}>
       <button className="btn btn-secondary" onClick={() => navigate('/')} style={{ marginBottom: 16 }}>{t.meeting.back}</button>
-      <h1 style={{ fontSize: '1.4rem', color: 'var(--forest)', marginBottom: 8 }}>{meeting.title || t.meetings.newMeeting}</h1>
+      <h1 style={{ fontSize: '1.4rem', color: 'var(--forest)', marginBottom: 8 }}>{displayMeetingTitle(meeting.title, meeting.status, t.meetings.newMeeting)}</h1>
+      {meeting.hasRecording && ownerId && (
+        <MeetingAudioDownload key={ownerId + ':' + meeting.id} meetingId={meeting.id} ownerId={ownerId} isOnline={isOnline} />
+      )}
       {meeting.status === 'failed' ? (
         <div className="empty-state">
           {retrying ? <p role="status">{t.meeting.processingTitle}</p> : <p>{t.meetingFailed}</p>}

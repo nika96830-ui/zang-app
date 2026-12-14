@@ -1,3 +1,4 @@
+import { displayMeetingTitle } from '../lib/meetingTitle';
 import { useNavigate } from 'react-router-dom';
 import { Clock, Users, ChevronRight } from 'lucide-react';
 import type { Meeting } from '../types';
@@ -16,7 +17,7 @@ export function MeetingCard({ meeting }: { meeting: Meeting }) {
   return (
     <article className="meeting-card" onClick={() => navigate(`/meeting/${meeting.id}`)} role="button" tabIndex={0}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-        <h3 style={{ fontSize: '1.05rem', color: 'var(--text)', flex: 1, paddingRight: 8 }}>{meeting.title || t.meetings.newMeeting}</h3>
+        <h3 style={{ fontSize: '1.05rem', color: 'var(--text)', flex: 1, paddingRight: 8 }}>{displayMeetingTitle(meeting.title, meeting.status, t.meetings.newMeeting)}</h3>
         {meeting.status === 'failed' ? (
           <span className="badge badge-muted">{t.meetingFailed}</span>
         ) : meeting.status !== 'ready' ? (

@@ -287,3 +287,22 @@ test('registration notice offers password sign-in without revealing account exis
     assert.match(auth, /disabled=\{loading \|\| resetRequested \|\| registrationPending\}/);
     for (const locale of locales) assert.ok(DICTS[locale].auth.confirmEmail);
 });
+
+test('unfinished legacy meeting titles follow the interface language', () => {
+    const { displayMeetingTitle } = load('src/lib/meetingTitle.ts', { '../i18n/messages': { DICTS } });
+    for (const locale of locales) {
+        const fallback = DICTS[locale].meetings.newMeeting;
+        assert.equal(displayMeetingTitle(DICTS.ru.meetings.newMeeting, 'failed', fallback), fallback);
+        assert.equal(displayMeetingTitle('Saved customer meeting', 'failed', fallback), 'Saved customer meeting');
+        assert.equal(displayMeetingTitle(DICTS.ru.meetings.newMeeting, 'ready', fallback), DICTS.ru.meetings.newMeeting);
+    }
+});
+
+test('audio download reads the current owner’s path and uses a short-lived attachment URL', () => {
+    const service = source('src/services/meetingExport.ts').split('export async function prepareMeetingAudioDownload')[1];
+    assert.match(service, /user\?\.id !== expectedOwner/);
+    assert.match(service, /\.eq\('id', meetingId\)\.eq\('user_id', user\.id\)/);
+    assert.match(service, /path\.startsWith\(user\.id/);
+    assert.match(service, /createSignedUrl\(path, 120, \{ download:/);
+    assert.match(service, /current\?\.id !== user\.id/);
+});
