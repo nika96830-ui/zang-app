@@ -223,7 +223,7 @@ export function LandingPage() {
           <Link to="/terms">{footerLabels[lang].terms}</Link>
           <Link to="/privacy">{footerLabels[lang].privacy}</Link>
           <Link to="/refund">{footerLabels[lang].refund}</Link>
-          <a href="mailto:zamanovarasha@gmail.com">{footerLabels[lang].contact}: zamanovarasha@gmail.com</a>
+          <a href="mailto:zang.support@phoyenix.com">{footerLabels[lang].contact}: zang.support@phoyenix.com</a>
         </nav>
         <div>{c.foot}</div>
       </footer>

@@ -5,7 +5,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 type Section = { title: string; paragraphs?: string[]; items?: string[] };
 type Doc = { title: string; updated: string; sections: Section[] };
 
-const EMAIL = 'zamanovarasha@gmail.com';
+const EMAIL = 'zang.support@phoyenix.com';
 const DOMAIN = 'seyra-chi.vercel.app';
 
 const docs: Record<'terms' | 'privacy' | 'refund', Doc> = {
@@ -81,7 +81,7 @@ const deDocs: typeof docs = {
       {
         "title": "6. Kontakt",
         "paragraphs": [
-          "Bei Support- oder Rechtsfragen wenden Sie sich an: zamanovarasha@gmail.com."
+          "Bei Support- oder Rechtsfragen wenden Sie sich an: zang.support@phoyenix.com."
         ]
       }
     ]
@@ -116,13 +116,13 @@ const deDocs: typeof docs = {
       {
         "title": "4. Aufbewahrung und Löschung",
         "paragraphs": [
-          "Sie können Ihre Aufnahmen, Transkripte oder Ihr gesamtes Konto jederzeit löschen lassen, indem Sie sich an zamanovarasha@gmail.com wenden."
+          "Sie können Ihre Aufnahmen, Transkripte oder Ihr gesamtes Konto jederzeit löschen lassen, indem Sie sich an zang.support@phoyenix.com wenden."
         ]
       },
       {
         "title": "5. Kontakt",
         "paragraphs": [
-          "Datenschutzfragen: zamanovarasha@gmail.com."
+          "Datenschutzfragen: zang.support@phoyenix.com."
         ]
       }
     ]
@@ -146,7 +146,7 @@ const deDocs: typeof docs = {
       {
         "title": "3. Antrag auf Erstattung",
         "paragraphs": [
-          "Wenden Sie sich mit Ihrer Bestellnummer an unser Support-Team unter zamanovarasha@gmail.com oder direkt an den Kundendienst von PayPro Global. Genehmigte Erstattungen erfolgen innerhalb von 5–10 Werktagen über die ursprüngliche Zahlungsmethode."
+          "Wenden Sie sich mit Ihrer Bestellnummer an unser Support-Team unter zang.support@phoyenix.com oder direkt an den Kundendienst von PayPro Global. Genehmigte Erstattungen erfolgen innerhalb von 5–10 Werktagen über die ursprüngliche Zahlungsmethode."
         ]
       }
     ]
