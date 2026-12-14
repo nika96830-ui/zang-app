@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pricingForLocale } from '../lib/pricing';
 import { supabase } from '../lib/supabase';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
@@ -21,14 +22,20 @@ const status = {
 export function BillingPage() {
   const { locale, t } = useI18n();
   const c = labels[locale];
-  const plans = [
-    ['starter','Starter','0 €'],
-    ['zang-freelance-monthly',t.settings.planFreelance,'10 € / '+c.month],
-    ['zang-freelance-annual',t.settings.planFreelance,'95 € / '+c.year],
-    ['zang-team-monthly',t.settings.planTeam,'32 € / '+c.month],
-    ['zang-team-annual',t.settings.planTeam,'320 € / '+c.year],
-    ['zang-addon-5h',c.extra,'5 €']
+  const prices = pricingForLocale(locale);
+  type Plan = [offerId: string, title: string, price: string];
+  const plans: Plan[] = [
+    ['starter', 'Starter', prices.starter],
+    ['zang-freelance-monthly', t.settings.planFreelance, prices.freelanceMonthly + ' / ' + c.month],
   ];
+  if (prices.freelanceAnnual) {
+    plans.push(['zang-freelance-annual', t.settings.planFreelance, prices.freelanceAnnual + ' / ' + c.year]);
+  }
+  plans.push(['zang-team-monthly', t.settings.planTeam, prices.teamMonthly + ' / ' + c.month]);
+  if (prices.teamAnnual) {
+    plans.push(['zang-team-annual', t.settings.planTeam, prices.teamAnnual + ' / ' + c.year]);
+  }
+  plans.push(['zang-addon-5h', c.extra, prices.topup]);
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const [pending, setPending] = useState(false);

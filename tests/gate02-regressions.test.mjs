@@ -15,6 +15,7 @@ function load(p, modules = {}, globals = {}) {
     runInNewContext(out.outputText, { exports: exp, require: name => { assert.ok(Object.hasOwn(modules, name), 'Unexpected module ' + name); return modules[name]; }, ...globals }, { filename: p, timeout: 2000 });
     return exp;
 }
+const { pricingForLocale } = load('src/lib/pricing.ts');
 const { DICTS } = load('src/i18n/messages.ts');
 const { recordingDownloadName } = load('src/lib/recordingDraft.ts');
 const zip = load('src/lib/meetingZip.ts', {}, { TextEncoder, Uint8Array, Uint32Array, DataView });
@@ -39,8 +40,17 @@ test('all 5 dictionaries have all explicit keys and matching placeholders', () =
 });
 test('public prices and payment-disabled hint remain present; public support email is shared by the legal pages and landing footer', () => {
     for (const l of locales) {
-        assert.match(DICTS[l].settings.planPrice, /^10 €/);
-        assert.match(DICTS[l].settings.planTeamPrice, /^32 €/);
+        const prices = pricingForLocale(l);
+        const expected = l === 'de'
+            ? ['0 €', '10 €', '32 €', '5 €', '95 €', '320 €']
+            : ['0 ₼', '19 ₼', '59 ₼', '9 ₼', undefined, undefined];
+        assert.deepEqual(
+            [prices.starter, prices.freelanceMonthly, prices.teamMonthly, prices.topup,
+                prices.freelanceAnnual, prices.teamAnnual],
+            expected,
+        );
+        assert.ok(DICTS[l].settings.planPrice.startsWith(prices.freelanceMonthly + ' / '));
+        assert.ok(DICTS[l].settings.planTeamPrice.startsWith(prices.teamMonthly + ' / '));
     }
     const legal = source('src/pages/Legal.tsx'), landing = source('src/pages/Landing.tsx');
     assert.match(legal, /const DOMAIN = 'zang\.phoyenix\.com'/);
@@ -97,8 +107,10 @@ test('recovery is isolated from app routes and tied to the current Auth recovery
     }
     const preview = source('src/pages/Billing.tsx');
     assert.match(preview, /functions\.invoke\('create-checkout'/);
-    for (const price of ['10 €','95 €','32 €','320 €','5 €']) assert.ok(preview.includes("'"+price));
-    assert.doesNotMatch(source('src/pages/Landing.tsx')+source('src/i18n/messages.ts'),/₼|AZN/);
+    assert.match(preview, /pricingForLocale\(locale\)/);
+    assert.match(source('src/pages/Landing.tsx'), /pricingForLocale\(locale\)/);
+    assert.match(preview, /if \(prices\.freelanceAnnual\)/);
+    assert.match(preview, /if \(prices\.teamAnnual\)/);
 });
 test('offline content and task reads are scoped to the current session owner', () => { const hook = source('src/hooks/useOffline.ts'), svc = source('src/services/meetings.ts'); assert.doesNotMatch(hook, /localStorage\.(getItem|setItem)|DEMO_MEETINGS/); assert.match(hook, /data\.generation === generation \? data\.rows : \[\]/); assert.match(hook, /active\.current\.generation !== generation/); assert.match(svc, /\.eq\('user_id', userId\)/); assert.match(svc, /\.eq\('id', taskId\)\.eq\('user_id', userId\)/); assert.match(source('src/App.tsx'), /<RecordPage key=\{user\?\.id\}/); });
 test('export service checks server owner, readiness, exact task count and identity before download', () => { const svc = source('src/services/meetingExport.ts'); assert.match(svc, /\.eq\('id', meetingId\)\.eq\('user_id', user\.id\)/); assert.match(svc, /\.eq\('meeting_id', meetingId\)\.eq\('user_id', user\.id\)/); assert.match(svc, /count !== tasks\.length/); assert.match(svc, /current\?\.id !== owner/); assert.match(source('src/pages/MeetingDetail.tsx'), /downloadMeetingZip\(meeting\.id, locale\)/); });
