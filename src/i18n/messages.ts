@@ -31,7 +31,7 @@ const ru = {
     login: 'Войти', register: 'Зарегистрироваться', noAccount: 'Нет аккаунта? Зарегистрироваться', hasAccount: 'Уже есть аккаунт? Войти',
     error: 'Ошибка авторизации', needAuth: 'Пользователь не авторизован',
 
-    confirmEmail: 'Проверьте почту для подтверждения аккаунта.',
+    confirmEmail: 'Если вы впервые регистрируетесь, проверьте почту, включая папку «Спам». Если аккаунт уже подтверждён, войдите с паролем.',
     resetSent: 'Если аккаунт существует, письмо для восстановления пароля будет отправлено.',
     passwordTooShort: 'Пароль должен содержать не менее 8 символов.',
     passwordMismatch: 'Пароли не совпадают.',
@@ -132,7 +132,7 @@ const az: Messages = {
     hasAccount: 'Artıq hesabınız var? Daxil olun', error: 'Giriş xətası', needAuth: 'İstifadəçi daxil olmayıb',
 
     email: "E-poçt",
-    confirmEmail: "Hesabınızı təsdiqləmək üçün e-poçtunuzu yoxlayın.",
+    confirmEmail: "İlk dəfə qeydiyyatdan keçirsinizsə, e-poçtunuzu və spam qovluğunu yoxlayın. Hesabınız artıq təsdiqlənibsə, parolla daxil olun.",
     resetSent: "Hesab mövcuddursa, şifrənin bərpası üçün e-poçt göndəriləcək.",
     passwordTooShort: "Şifrə ən azı 8 simvoldan ibarət olmalıdır.",
     passwordMismatch: "Şifrələr uyğun gəlmir.",
@@ -267,7 +267,7 @@ const en: Messages = {
     error: 'Authentication error', needAuth: 'User is not signed in',
 
     email: "Email",
-    confirmEmail: "Check your email to confirm your account.",
+    confirmEmail: "If you are signing up for the first time, check your inbox and spam folder. If your account is already confirmed, sign in with your password.",
     resetSent: "If an account exists, a password reset email will be sent.",
     passwordTooShort: "Password must be at least 8 characters.",
     passwordMismatch: "Passwords do not match.",
@@ -397,7 +397,7 @@ const tr: Messages = {
 
     email: "E-posta",
     needAuth: "Kullanıcı giriş yapmamış",
-    confirmEmail: "Hesabınızı doğrulamak için e-postanızı kontrol edin.",
+    confirmEmail: "İlk kez kaydoluyorsanız gelen kutunuzu ve spam klasörünü kontrol edin. Hesabınız zaten doğrulandıysa şifrenizle giriş yapın.",
     resetSent: "Hesap mevcutsa şifre sıfırlama e-postası gönderilecektir.",
     passwordTooShort: "Şifre en az 8 karakter olmalıdır.",
     passwordMismatch: "Şifreler eşleşmiyor.",
@@ -546,7 +546,7 @@ const de: Messages = {
     "hasAccount": "Bereits ein Konto? Anmelden",
     "error": "Anmeldung fehlgeschlagen",
     "needAuth": "Sie sind nicht angemeldet",
-    "confirmEmail": "Prüfen Sie Ihre E-Mails, um Ihr Konto zu bestätigen.",
+    "confirmEmail": "Prüfen Sie bei der ersten Registrierung Ihren Posteingang und den Spamordner. Wenn Ihr Konto bereits bestätigt ist, melden Sie sich mit Ihrem Passwort an.",
     "resetSent": "Falls ein Konto existiert, wird eine E-Mail zum Zurücksetzen des Passworts gesendet.",
     "passwordTooShort": "Das Passwort muss mindestens 8 Zeichen enthalten.",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",

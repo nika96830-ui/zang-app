@@ -70,22 +70,25 @@ export function AuthPage() {
           <input type="text" placeholder={t.auth.name} value={fullName} onChange={(e) => setFullName(e.target.value)} style={inputStyle} />
         )}
         <input type="email" name="email" autoComplete={mode === 'forgot' ? 'email' : 'username'} autoCapitalize="none" spellCheck={false}
-          aria-label={t.auth.email} placeholder={t.auth.email} value={email} onChange={(e) => { setEmail(e.target.value); setResetRequested(false); }} required style={inputStyle} />
+          aria-label={t.auth.email} placeholder={t.auth.email} value={email} onChange={(e) => { setEmail(e.target.value); setRegistrationPending(false); setResetRequested(false); }} required style={inputStyle} />
         {mode !== 'forgot' && <input type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           aria-label={t.auth.password} placeholder={t.auth.password} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'login' ? 1 : 8} style={inputStyle} />}
         {(error || sessionError) && <p role="alert" style={{ color: 'var(--danger)', fontSize: '0.9rem', textAlign: 'center' }}>{mode === 'forgot' ? t.authRecovery.sendError : t.auth.error}</p>}
         {registrationPending && <p role="status">{t.auth.confirmEmail}</p>}
         {resetRequested && <p role="status">{t.authRecovery.sent}</p>}
-        <button type="submit" className="btn btn-primary btn-block" disabled={loading || resetRequested} style={{ marginTop: 8 }}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading || resetRequested || registrationPending} style={{ marginTop: 8 }}>
           {loading ? t.loading : mode === 'forgot' ? t.authRecovery.send : mode === 'login' ? t.auth.login : t.auth.register}
         </button>
       </form>
+      {registrationPending && <button type="button" className="btn btn-secondary btn-block" onClick={() => goToMode('login')} style={{ marginTop: 12 }}>
+        {t.auth.login}
+      </button>}
       {mode === 'login' && <button type="button" disabled={loading} onClick={() => goToMode('forgot')} style={{ ...linkStyle, marginTop: 12, minHeight: 44 }}>
         {t.authRecovery.forgot}
       </button>}
-      <button type="button" disabled={loading} onClick={() => goToMode(mode === 'login' ? 'register' : 'login')} style={linkStyle}>
+      {!registrationPending && <button type="button" disabled={loading} onClick={() => goToMode(mode === 'login' ? 'register' : 'login')} style={linkStyle}>
         {mode === 'forgot' ? t.authRecovery.back : mode === 'login' ? t.auth.noAccount : t.auth.hasAccount}
-      </button>
+      </button>}
     </div>
   );
 }

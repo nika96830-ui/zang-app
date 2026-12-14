@@ -279,3 +279,11 @@ test('ZIP export refuses failed, incomplete, modified or switched-owner snapshot
     assert.equal(h.downloads, 0);
 } });
 test('ZIP export of an owned completed synthetic meeting downloads once with owner predicates', async () => { const h = exportHarness(); await h.mod.downloadMeetingZip('meeting-a', 'de'); assert.equal(h.downloads, 1); assert.ok(h.filters.some(c => c[0] === 'meetings' && c[1] === 'user_id' && c[2] === 'a')); assert.ok(h.filters.some(c => c[0] === 'tasks' && c[1] === 'user_id' && c[2] === 'a')); });
+
+test('registration notice offers password sign-in without revealing account existence', () => {
+    const auth = source('src/pages/Auth.tsx');
+    assert.match(auth, /setRegistrationPending\(!result.session\)/);
+    assert.match(auth, /registrationPending && <button[^\n]+goToMode\('login'\)/);
+    assert.match(auth, /disabled=\{loading \|\| resetRequested \|\| registrationPending\}/);
+    for (const locale of locales) assert.ok(DICTS[locale].auth.confirmEmail);
+});
