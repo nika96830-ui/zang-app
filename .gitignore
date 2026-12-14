@@ -10,3 +10,6 @@ ios/
 .DS_Store
 .idea
 .vscode/*
+
+# Local ZANG MCP notes
+/zang_dev_notes.json
