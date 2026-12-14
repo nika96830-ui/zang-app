@@ -1,17 +1,19 @@
 :root {
+  color-scheme: light;
   --forest: #1C3D38;
-  --parchment: #F3F0E8;
-  --parchment-dark: #E8E3D6;
+  --parchment: #F5F6F7;
+  --parchment-dark: #ECEEF0;
   --card: #FFFFFF;
   --text: #1A1A1A;
   --muted: #6B7280;
-  --border: #E5E1D6;
+  --border: #DFE2E5;
   --danger: #C0392B;
   --white: #fff;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
 html[data-theme='dark'] {
+  color-scheme: dark;
   --forest: #8FBCB0;
   --parchment: #121A19;
   --parchment-dark: #1A2422;

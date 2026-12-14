@@ -17,7 +17,7 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 function readStoredLocale(): Locale {
   try {
     const saved = localStorage.getItem(STORAGE_KEY) as Locale | null;
-    if (saved && saved in DICTS) return saved;
+    if (saved && Object.hasOwn(DICTS, saved)) return saved;
   } catch {}
   return 'az';
 }

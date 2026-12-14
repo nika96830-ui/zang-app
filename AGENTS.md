@@ -8,7 +8,7 @@
 ## Структура
 - `src/`: `components/`, `data/`, `hooks/`, `lib/`, `pages/`, `services/`, `i18n/`.
 - `src/i18n/`: целевые языки AZ, EN, TR, RU, DE. DE добавлен в словарь и переключатель; подтверждать полноту браузерными тестами.
-- `supabase/functions/`: Edge Functions, включая `process-meeting`, `export-tasks`, `billing-webhook`, `create-checkout`, `stripe-webhook`, общие модули `_shared/`.
+- `supabase/functions/`: Edge Functions, включая `process-meeting`, `export-tasks`, `billing-webhook`, `create-checkout`, общие модули `_shared/`.
 - `supabase/migrations/` и корневой `supabase-schema.sql`: миграции и базовая схема.
 - `tests/`: существующие Node-тесты; интеграционные проверки выполнять отдельно.
 - `package.json`, `package-lock.json`, `vite.config.ts`, `vercel.json`: сборка и деплой.
@@ -18,7 +18,7 @@
 - Команда: 59 AZN/мес, до 5 человек, лимит 35 часов.
 - Докуп: +5 часов за 9 AZN, без покупки нового тарифа; после подтверждённой оплаты атомарно увеличивать доступную квоту на 18 000 секунд, сохраняя потребление. Обязательны тесты пересчёта и идемпотентности.
 - Целевая интеграция: HS Simple Billing v1.2 через GERCON GmbH. Пересчитывать квоты и лимиты при смене подписки без потери данных.
-- Это требования, а не подтверждение реализации: модуль usage-quota.js пока не реализует отдельный командный тариф или докуп. Не менять код или провайдера без соответствующей задачи. Не считать GERCON активированным без проверки.
+- Это требования, а не подтверждение активации GERCON. С ветки `fix/cors-and-team-quota`: `usage-quota.js` считает командный тариф (35 часов) и докуп (+18 000 секунд, см. `computeBonusConsumption`), миграция `20261212000000_team_plan_and_topups.sql` добавляет `bonus_seconds_balance`, `apply_time_topup`, `consume_bonus_seconds` — но ни одна миграция ещё не прогнана на реальном Supabase, и `billing-webhook` остаётся неактивным скелетом (контракт GERCON не подтверждён). Не менять код или провайдера без соответствующей задачи. Не считать GERCON активированным без проверки.
 
 ## Безопасность
 - Никогда не помещать секретные ключи, токены, пароли, секретные строки подключения в код, промпты, тесты, логи или отчёты. Использовать только имена переменных (например OPENAI_API_KEY); значения хранить в защищённых секретах Supabase/окружения. Не раскрывать их и не переносить в клиент.
@@ -27,7 +27,7 @@
 
 ## Engineering Project OS Standard
 - Проверенные источники и границы окружений описаны в [контексте](.agents/CONTEXT.md). Порядок работы с запросами и доказательствами задаёт [WORKFLOW](.agents/WORKFLOW.md). Точка продолжения находится в [STATE](.agents/STATE.md).
-- [План коммерческого запуска](.agents/plans/001-commercial-launch.md) и его контракт определяют условия приёмки. Действующие бизнес-требования описаны в [BILLING](docs/BILLING.md), статус прежней интеграции — в [STRIPE](docs/STRIPE.md).
+- [План коммерческого запуска](.agents/plans/001-commercial-launch.md) и его контракт определяют условия приёмки. Действующие бизнес-требования описаны в [BILLING](docs/BILLING.md).
 
 ## Навыки
 Перед соответствующей задачей читать [billing-gercon](skills/billing-gercon.md), [supabase-migrations](skills/supabase-migrations.md) и обязательно [release-check](skills/release-check.md) перед завершением.

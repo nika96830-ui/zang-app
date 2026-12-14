@@ -111,3 +111,85 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- An earlier processing claim must not leave a new reservation or modify the meeting status.
+DO $$
+DECLARE
+  owner_id uuid := '00000000-0000-4000-8000-000000000002';
+  owned_meeting uuid := '00000000-0000-4000-8000-000000000012';
+  distinct_meeting uuid := '00000000-0000-4000-8000-000000000013';
+  result record;
+  status_before text;
+BEGIN
+  IF has_function_privilege('authenticated', 'public.admit_meeting_ai_processing(uuid,uuid,text,date,integer,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.admit_meeting_ai_processing(uuid,uuid,text,date,integer,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous or authenticated role can invoke admission';
+  END IF;
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  SELECT status INTO status_before FROM public.meetings WHERE id = owned_meeting;
+  IF NOT public.claim_meeting_processing(owner_id, owned_meeting, 'two.wav') THEN
+    RAISE EXCEPTION 'Preexisting claim setup failed';
+  END IF;
+  SELECT * INTO STRICT result FROM public.admit_meeting_ai_processing(owner_id, owned_meeting, 'two.wav', date '2026-12-01', 5, 60, 120);
+  IF result.allowed OR result.reason IS DISTINCT FROM 'meeting_already_processed'
+     OR EXISTS (SELECT FROM public.ai_usage_events WHERE meeting_id = owned_meeting)
+     OR (SELECT status FROM public.meetings WHERE id = owned_meeting) IS DISTINCT FROM status_before THEN
+    RAISE EXCEPTION 'Failed claim left accounting or meeting changes behind';
+  END IF;
+  INSERT INTO public.meetings(id,user_id,audio_path) VALUES(distinct_meeting,owner_id,'third.wav');
+  SELECT * INTO STRICT result FROM public.admit_meeting_ai_processing(owner_id, distinct_meeting, 'third.wav', date '2026-12-01', 5, 60, 120);
+  IF result.allowed IS DISTINCT FROM true OR result.used_seconds IS DISTINCT FROM 60
+     OR NOT EXISTS (SELECT FROM public.meeting_processing_claims WHERE meeting_id = distinct_meeting) THEN
+    RAISE EXCEPTION 'Successful admission did not persist exactly one claim and charge';
+  END IF;
+END;
+$$;
+
+DO $$
+DECLARE
+  owner_id uuid := '00000000-0000-4000-8000-000000000001';
+  before_bonus uuid := '00000000-0000-4000-8000-000000000014';
+  into_bonus uuid := '00000000-0000-4000-8000-000000000015';
+  rest_of_bonus uuid := '00000000-0000-4000-8000-000000000016';
+  exhausted uuid := '00000000-0000-4000-8000-000000000017';
+  period date := (now() AT TIME ZONE 'UTC')::date;
+  row_result record;
+BEGIN
+  IF has_function_privilege('authenticated', 'public.admit_zang_individual_ai_usage(uuid,uuid,text,date,integer,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.consume_bonus_seconds(uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Unexpected split or client debit permission';
+  END IF;
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  UPDATE public.profiles SET plan='freelance', subscription_status='active',
+    current_period_start=now()-interval '10 minutes', current_period_end=now()+interval '30 days'
+    WHERE id=owner_id;
+  -- The historical tests use 2026-12-01. Remove that synthetic usage only if it is today's fixture window.
+  DELETE FROM public.ai_usage_events WHERE user_id=owner_id AND period_start=period;
+  INSERT INTO public.meetings (id, user_id, audio_path)
+    SELECT m,owner_id,'usage.wav' FROM unnest(ARRAY[before_bonus,into_bonus,rest_of_bonus,exhausted]) AS m;
+  IF public.apply_time_topup('test','bonus-fixture',owner_id,18000) IS DISTINCT FROM true
+     OR public.apply_time_topup('test','bonus-fixture',owner_id,18000) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Top-up deduplication failed';
+  END IF;
+  SELECT * INTO STRICT row_result FROM public.admit_zang_individual_ai_usage(owner_id,before_bonus,'usage.wav',period,2147483647,35950,36000);
+  IF row_result.allowed IS DISTINCT FROM true THEN RAISE EXCEPTION 'Base quota unexpectedly denied'; END IF;
+  SELECT * INTO STRICT row_result FROM public.admit_zang_individual_ai_usage(owner_id,into_bonus,'usage.wav',period,2147483647,100,36000);
+  IF row_result.allowed IS DISTINCT FROM true OR (SELECT bonus_seconds_balance FROM public.profiles WHERE id=owner_id) <> 17950 THEN
+    RAISE EXCEPTION 'First overflow must spend exactly 50 bonus seconds';
+  END IF;
+  SELECT * INTO STRICT row_result FROM public.admit_zang_individual_ai_usage(owner_id,into_bonus,'usage.wav',period,2147483647,100,36000);
+  IF row_result.allowed OR (SELECT bonus_seconds_balance FROM public.profiles WHERE id=owner_id) <> 17950 THEN
+    RAISE EXCEPTION 'Duplicate admission spent bonus';
+  END IF;
+  SELECT * INTO STRICT row_result FROM public.admit_zang_individual_ai_usage(owner_id,rest_of_bonus,'usage.wav',period,2147483647,17950,36000);
+  IF row_result.allowed IS DISTINCT FROM true OR row_result.used_seconds <> 54000
+     OR (SELECT bonus_seconds_balance FROM public.profiles WHERE id=owner_id) <> 0 THEN
+    RAISE EXCEPTION 'Remaining balance did not retain its full value';
+  END IF;
+  SELECT * INTO STRICT row_result FROM public.admit_zang_individual_ai_usage(owner_id,exhausted,'usage.wav',period,2147483647,1,36000);
+  IF row_result.allowed OR row_result.reason IS DISTINCT FROM 'monthly_audio_limit_reached'
+     OR EXISTS (SELECT FROM public.ai_usage_events WHERE meeting_id=exhausted) THEN
+    RAISE EXCEPTION 'Exhausted quota allowed new usage';
+  END IF;
+END;
+$$;

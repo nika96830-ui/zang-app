@@ -16,8 +16,10 @@ export function MeetingCard({ meeting }: { meeting: Meeting }) {
   return (
     <article className="meeting-card" onClick={() => navigate(`/meeting/${meeting.id}`)} role="button" tabIndex={0}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-        <h3 style={{ fontSize: '1.05rem', color: 'var(--text)', flex: 1, paddingRight: 8 }}>{meeting.title}</h3>
-        {meeting.status === 'processing' ? (
+        <h3 style={{ fontSize: '1.05rem', color: 'var(--text)', flex: 1, paddingRight: 8 }}>{meeting.title || t.meetings.newMeeting}</h3>
+        {meeting.status === 'failed' ? (
+          <span className="badge badge-muted">{t.meetingFailed}</span>
+        ) : meeting.status !== 'ready' ? (
           <span className="badge badge-muted">{t.meetings.badgeProcessing}</span>
         ) : (
           <span className="badge badge-success">{t.meetings.badgeReady}</span>

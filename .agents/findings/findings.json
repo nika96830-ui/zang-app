@@ -1,5 +1,56 @@
 {
-  "schema_version": 1,
-  "next_id": 1,
-  "findings": []
+  "findings": [
+    {
+      "cause": "Условие отображения нижнего меню исключало маршрут / как для гостя, так и для вошедшего пользователя.",
+      "evidence": [
+        "src/App.tsx",
+        "tests/browser/smoke.mjs"
+      ],
+      "id": "F-001",
+      "impact": "На стартовом экране авторизованный пользователь не видит вкладку «Запись» и не может перейти к ней через меню.",
+      "observation": "В Preview Gate 02 на 9e38955 экран «Встречи» открыт без нижнего меню. Браузерный тест на ширине 390 px воспроизвёл отсутствие ссылки Record.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:4d0f9cf6242305d81166c3592ca6f47f897722d6b6720c754cf2924755ee1a6c",
+        "evidence_sha256": {
+          "src/App.tsx": "sha256:8a478c5e0f214cf2258b346c258a55abc52e2f382efb2055d054a0a5415ae36b",
+          "tests/browser/smoke.mjs": "sha256:9b69490a4af7c4f6e4f55a8def3ad6803cac9f4d8e7b4a98b1cacef65027c16d"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "В Chromium и WebKit после входа при 390 × 844 дождаться пустого списка встреч, перейти к записи через нижнее меню и убедиться, что меню видно после возврата. На публичной странице меню не отображается.",
+      "resolution": "Маршрут / показывает нижнее меню после входа. Локальный тест с подменой Supabase прошёл в Chromium и WebKit.",
+      "status": "verified",
+      "title": "Нижнее меню скрыто на экране встреч после входа"
+    },
+    {
+      "cause": "В WebM, созданном потоковой записью, заголовок может не содержать длительность. Использованный Matroska-парсер не вычисляет её по аудиопакетам.",
+      "evidence": [
+        "supabase/functions/_shared/audio-duration.ts",
+        "supabase/functions/process-meeting/index.ts",
+        "tests/edge/audio-duration.deno.ts",
+        "tests/edge/fixtures/streamed-opus.webm"
+      ],
+      "id": "F-002",
+      "impact": "Записи с iPhone успешно загружаются в Preview Gate 02, но встреча остаётся без расшифровки.",
+      "observation": "9 декабря 2026 года между 14:11 и 14:17 по Баку в zang-test пять WebM-записей сохранились в хранилище, а process-meeting вернул 422. На синтетическом потоковом WebM исходный парсер не возвращает длительность.",
+      "project_os_finding_proof": {
+        "capture_input_sha256": "sha256:4aef0c43680118125bb6e12ac273b25ae7427873456c903be0d6037ef4674ad2",
+        "evidence_sha256": {
+          "supabase/functions/_shared/audio-duration.ts": "sha256:0cf8428e27f79e19449d1184014b659f85918137f1d9121439e18268fde0f506",
+          "supabase/functions/process-meeting/index.ts": "sha256:e831fdb90684a677af764eae42918fa4534835a94a1caac13907527e17713b93",
+          "tests/edge/audio-duration.deno.ts": "sha256:6caaffc2e6a2788eec7ba16ac4390a03fd441150cd2df735d88dea3e68c0395e",
+          "tests/edge/fixtures/streamed-opus.webm": "sha256:29f0c9f3492bf71cae6e97c4a070f5743e36025c8d324f7101e2f14d4a0551d9"
+        },
+        "owner": "engineering-project-os",
+        "schema_version": 1
+      },
+      "required_check": "В Deno проверить потоковый WebM Opus без длительности в заголовке и отклонение повреждённого файла. После разрешённого обновления zang-test повторить короткую проверку записи в Safari iPhone и подтвердить завершение расшифровки.",
+      "resolution": "Для WebM сервер вычисляет длительность по временным меткам аудиодорожек и округляет вверх до резервирования квоты. Два регрессионных теста Deno прошли локально. Развёрнутая функция zang-test требует отдельной проверки.",
+      "status": "fixed_unverified",
+      "title": "Обработка потокового WebM останавливается на проверке длительности"
+    }
+  ],
+  "next_id": 3,
+  "schema_version": 1
 }

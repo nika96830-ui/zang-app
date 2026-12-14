@@ -11,14 +11,14 @@ function getSystemTheme(): 'light' | 'dark' {
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    return saved || 'system';
+    return saved === 'dark' || saved === 'system' ? saved : 'light';
   });
   const resolved = theme === 'system' ? getSystemTheme() : theme;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolved);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#121A19' : '#1C3D38');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#121A19' : '#F5F6F7');
   }, [resolved]);
 
   useEffect(() => {

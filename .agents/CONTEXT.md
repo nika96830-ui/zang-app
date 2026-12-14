@@ -6,7 +6,7 @@
 
 - [AGENTS.md](../AGENTS.md) задаёт правила работы. [WORKFLOW](WORKFLOW.md) и [STATE](STATE.md) показывают, как сохранять доказательства и продолжать работу.
 - Vercel подтвердил production для базового SHA на [zang.phoyenix.com](https://zang.phoyenix.com). Production Supabase `pdtsjtzmuxggbxvypcis` указан в AGENTS.md. Фактическую схему, миграции, резервную копию, привязку и версии Edge Functions сверять перед релизом. `zang-test` — отдельная среда для согласованной тестовой приёмки.
-- [BILLING](../docs/BILLING.md) фиксирует целевые требования GERCON. [STRIPE](../docs/STRIPE.md) описывает прежнюю интеграцию. Рабочие инструкции находятся в [billing-gercon](../skills/billing-gercon.md), [supabase-migrations](../skills/supabase-migrations.md) и [release-check](../skills/release-check.md).
+- [BILLING](../docs/BILLING.md) фиксирует целевые требования GERCON. Рабочие инструкции находятся в [billing-gercon](../skills/billing-gercon.md), [supabase-migrations](../skills/supabase-migrations.md) и [release-check](../skills/release-check.md).
 - Ветка `zenk/docs/project-os-commercial-launch` на `d36bb3e` служит источником структуры и исторического аудита ZANG. Все результаты сохраняют привязку к своему SHA, репозиторию и среде. [Исторические доказательства](evidence/001-repository-baseline.md).
 
 ## Архитектура и проверка

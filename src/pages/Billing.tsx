@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useI18n } from '../i18n/I18nProvider';
+
+const labels = {
+  ru: {month:'месяц',year:'год',extra:'+5 часов',buy:'Купить',notice:'Предпросмотр тарифов. Оплата отключена. Подписка и баланс не изменились.'},
+  az: {month:'ay',year:'il',extra:'+5 saat',buy:'Al',notice:'Tariflərə ön baxış. Ödəniş bağlıdır. Abunə və balans dəyişməyib.'},
+  tr: {month:'ay',year:'yıl',extra:'+5 saat',buy:'Satın al',notice:'Tarife önizlemesi. Ödeme kapalı. Abonelik ve bakiye değişmedi.'},
+  en: {month:'month',year:'year',extra:'+5 hours',buy:'Buy',notice:'Plan preview. Payments are disabled. Your subscription and balance are unchanged.'},
+  de: {month:'Monat',year:'Jahr',extra:'+5 Stunden',buy:'Kaufen',notice:'Tarifvorschau. Zahlungen sind deaktiviert. Abo und Guthaben bleiben unverändert.'}
+};
+const status = {
+  az: ['Test ödənişi', 'Ödəniş sınağı açılmadı. Yenidən cəhd edin.', 'Sınaq rejimi. Pul tutulmur.'],
+  en: ['Test checkout', 'Could not open test checkout. Try again.', 'Preview mode. No money is charged.'],
+  tr: ['Test ödemesi', 'Test ödeme sayfası açılamadı. Yeniden deneyin.', 'Deneme modu. Ücret alınmaz.'],
+  ru: ['Тестовая оплата', 'Не удалось открыть тестовую оплату. Попробуйте ещё раз.', 'Тестовый режим. Списаний нет.'],
+  de: ['Testzahlung', 'Die Testzahlung konnte nicht geöffnet werden. Erneut versuchen.', 'Vorschaumodus. Es wird kein Geld abgebucht.'],
+};
+
+export function BillingPage() {
+  const { locale, t } = useI18n();
+  const c = labels[locale];
+  const plans = [
+    ['starter','Starter','0 €'],
+    ['zang-freelance-monthly',t.settings.planFreelance,'10 € / '+c.month],
+    ['zang-freelance-annual',t.settings.planFreelance,'95 € / '+c.year],
+    ['zang-team-monthly',t.settings.planTeam,'32 € / '+c.month],
+    ['zang-team-annual',t.settings.planTeam,'320 € / '+c.year],
+    ['zang-addon-5h',c.extra,'5 €']
+  ];
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const canPreview = /^https:\/\/ipozahulbphrgvzoikss\.supabase\.co\/?$/.test(import.meta.env.VITE_SUPABASE_URL ?? '');
+  const currentOffer = canPreview ? plans.find(([id]) => id !== 'starter' && id === query.get('previewOffer')) : null;
+  const [testLabel, errorLabel, previewLabel] = status[locale];
+  async function openCheckout(offerId: string) {
+    setFailed(false);
+    setPending(true);
+    const expected = '/billing/return?' + new URLSearchParams({ previewOffer: offerId });
+    try {
+      const { data, error } = await supabase.functions.invoke('create-checkout', { body: { offerId } });
+      if (error || data?.mode !== 'preview' || data.checkoutUrl !== expected) throw new Error('checkout unavailable');
+      navigate(expected);
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return <div style={{maxWidth:640,margin:'0 auto',padding:'20px 16px 100px'}}>
+    <Link to="/settings">← {t.settings.title}</Link>
+    <h1 className="page-title">{t.settings.plan}</h1>
+    <p style={{marginBlock:16}}>{c.notice}</p>
+    {failed && <p role="alert">{errorLabel}</p>}
+    {currentOffer ? <section className="meeting-card">
+      <h2>{testLabel}</h2><p>{previewLabel}</p><p>{currentOffer[1]} · {currentOffer[2]}</p>
+      <Link to="/billing">← {t.settings.plan}</Link>
+    </section> : plans.map(([id,title,price])=><section className="meeting-card" key={id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',marginBottom:12}}>
+      <div><strong>{title}</strong><div>{price}</div></div>
+      {id!=='starter' && <button className="btn btn-secondary" disabled={!canPreview || pending} onClick={() => void openCheckout(id)}>{canPreview ? testLabel : c.buy}</button>}
+    </section>)}
+  </div>;
+}

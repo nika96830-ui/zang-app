@@ -63,7 +63,9 @@ jobs:
           npx --no-install playwright install --with-deps chromium webkit
 
       - name: Run browser smoke checks against the build
-        run: node tests/browser/smoke.mjs
+        run: |
+          node tests/browser/smoke.mjs
+          node tests/browser/password-recovery.mjs
 
   edge-functions:
     name: Deno Edge Function types
@@ -80,6 +82,9 @@ jobs:
 
       - name: Type-check Edge Function entry points
         run: npm exec --yes --package=deno@2.9.6 -- deno check --node-modules-dir=none --no-lock supabase/functions/*/index.ts
+
+      - name: Run Edge Function audio regression tests
+        run: npm exec --yes --package=deno@2.9.6 -- deno test --node-modules-dir=none --no-lock --allow-env --allow-read=tests/edge/fixtures tests/edge/audio-duration.deno.ts
 
   database:
     name: PostgreSQL migrations and RLS
@@ -119,3 +124,10 @@ jobs:
           done
           psql -X --no-password --host=postgres --username=postgres --dbname=zang_ci \
             --set=ON_ERROR_STOP=1 --single-transaction "${files[@]}" -f tests/sql/migration-assertions.sql
+
+      - name: Test concurrent individual bonus admission
+        env:
+          PGHOST: postgres
+          PGUSER: postgres
+          PGDATABASE: zang_ci
+        run: bash tests/sql/individual-concurrency.sh

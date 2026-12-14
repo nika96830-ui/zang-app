@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('German dictionary has the same explicit keys as Russian', () => {
-  const source = read('src/i18n/messages.ts');
+  const source = read('src/i18n/messages.ts').replace(/\r\n/g,'\n');
   const ru = source.split('const ru = {')[1].split('\n};')[0];
   const de = JSON.parse(source.split('const de: Messages = ')[1].split(';\n\nexport const DICTS')[0]);
   const keys = [...ru.matchAll(/\b(\w+):\s*(?:'|\{)/g)].map(m => m[1]);

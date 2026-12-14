@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -36,6 +37,7 @@ export function SettingsPage() {
         <div className="meeting-card">
           <strong>{t.settings.planFreelance}</strong> · {t.settings.planPrice}
           <p style={{ color: 'var(--muted)', marginTop: 8 }}>{t.settings.planDesc}</p>
+          <Link className="btn btn-secondary" to="/billing">{t.settings.plan} →</Link>
         </div>
       </section>
       <button className="btn btn-secondary btn-block" onClick={() => logout()}>{t.settings.logout}</button>

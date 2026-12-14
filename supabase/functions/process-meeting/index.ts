@@ -1,8 +1,9 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { parseBuffer } from 'npm:music-metadata@11.9.0';
+import { verifyAudioDuration } from '../_shared/audio-duration.ts';
 import { getUsagePeriod } from '../_shared/usage-quota.js';
+import { corsHeaders, isRejectedOrigin } from '../_shared/cors.ts';
 
 // Minimal generated-schema contract for the tables/RPC used by this Edge Function.
 // Keeping the real row and argument shapes typed prevents Supabase's untyped default
@@ -11,7 +12,7 @@ type Database = {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; plan: string; subscription_status: string | null; current_period_start: string | null; current_period_end: string | null };
+        Row: { id: string; plan: string; subscription_status: string | null; current_period_start: string | null; current_period_end: string | null; bonus_seconds_balance: number | null };
         Insert: { id: string }; Update: { plan?: string }; Relationships: [];
       };
       meetings: {
@@ -26,11 +27,14 @@ type Database = {
         Update: { meeting_id?: string; user_id?: string; title?: string; assignee?: string | null; due_date?: string | null; completed?: boolean };
         Relationships: [];
       };
+      meeting_processing_claims: {
+        Row: { meeting_id: string; user_id: string };
+        Insert: { meeting_id: string; user_id: string }; Update: Record<string, never>; Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
-      claim_meeting_processing: { Args: { p_user_id: string; p_meeting_id: string; p_audio_path: string }; Returns: boolean };
-      reserve_meeting_ai_usage: { Args: { p_user_id: string; p_meeting_id: string; p_period_start: string; p_monthly_limit: number; p_duration_seconds: number; p_monthly_seconds_limit: number | null }; Returns: Array<{ allowed: boolean; reason: string; used_count: number; used_seconds: number }> };
+      admit_zang_individual_ai_usage: { Args: { p_user_id: string; p_meeting_id: string; p_audio_path: string; p_period_start: string; p_monthly_limit: number; p_duration_seconds: number; p_base_seconds_limit: number | null }; Returns: Array<{ allowed: boolean; reason: string; used_count: number; used_seconds: number; seconds_limit: number | null }> };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
@@ -57,9 +61,6 @@ function runtimeKey(mapName: string, legacyName: string): string | undefined {
   return Deno.env.get(legacyName);
 }
 
-// Exact PR preview origin; do not accept wildcard Vercel subdomains.
-const APP_PRODUCTION_ORIGIN = 'https://seyra-chi.vercel.app';
-const PR_PREVIEW_ORIGIN = 'https://zenk-git-fix-zenk-consolidated-security-zangui.vercel.app';
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const MIME_TYPES: Record<string, { extension: string; mime: string }> = {
   webm: { extension: 'webm', mime: 'audio/webm' }, m4a: { extension: 'm4a', mime: 'audio/mp4' }, mp4: { extension: 'mp4', mime: 'audio/mp4' },
@@ -157,23 +158,18 @@ function safeError(error: unknown): string {
   return ['Monthly meeting quota exceeded', 'insufficient_quota', 'invalid_api_key', 'OPENAI_API_KEY is not configured', 'Supabase configuration is missing'].includes(message) ? message : 'Processing failed';
 }
 
-function corsHeaders(origin: string) { return { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }; }
-
 serve(async (req) => {
   let meetingId: string | undefined; let ownerId: string | undefined; let admin: SupabaseClient<Database> | undefined; let userClient: SupabaseClient<Database> | undefined; let headers: Record<string, string> = {}; let processingStarted = false; const missingConfiguration: string[] = []; let stage = 'request'; let providerStatus: number | undefined;
   try {
     // CORS is not an authorization boundary. Every processing request still verifies the
     // Supabase JWT and checks meeting ownership before using the service-role client.
-    // Keep ALLOWED_ORIGIN optional because the documented setup does not require this secret.
-    const configured = Deno.env.get('ALLOWED_ORIGIN');
-    const origin = configured ? new URL(configured).origin : '*';
     const requestOrigin = req.headers.get('Origin');
-    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN || requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
-    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+    headers = corsHeaders(requestOrigin);
+    if (isRejectedOrigin(requestOrigin)) return new Response('Origin not allowed', { status: 403, headers });
     if (req.method === 'OPTIONS') return new Response('ok', { headers });
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers });
     if (!/^Bearer\s+\S+$/i.test(req.headers.get('Authorization') || '')) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers });
-    const body = await req.json(); meetingId = body.meetingId; const audioPath = body.audioPath; const language = body.language || 'ru';
+    const body = await req.json(); meetingId = body.meetingId; const audioPath = body.audioPath; const language = body.language || 'az';
     if (typeof meetingId !== 'string' || !meetingId) throw new Error('meetingId is required');
     stage = 'configuration';
     const supabaseUrl = Deno.env.get('SUPABASE_URL'), serviceKey = runtimeKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), anonKey = runtimeKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), openAiKey = Deno.env.get('OPENAI_API_KEY');
@@ -188,10 +184,23 @@ serve(async (req) => {
     if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } });
     ownerId = user.id; admin = createClient<Database>(supabaseUrl, serviceKey);
     stage = 'meeting_lookup';
-    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title').eq('id', meetingId).eq('user_id', user.id).single();
+    const { data: meeting, error: meetingError } = await userClient.from('meetings').select('id, user_id, audio_path, title, status').eq('id', meetingId).eq('user_id', user.id).single();
     if (meetingError || !meeting) throw new Error('Meeting not found');
     const path = meeting.audio_path; if (typeof path !== 'string' || !path.startsWith(`${user.id}/`) || path.split('/').some(part => !/^[A-Za-z0-9_.-]+$/.test(part) || part === '.' || part === '..') || (audioPath !== undefined && audioPath !== path)) throw new Error('Recording path is invalid');
-    if (body.action !== undefined && body.action !== 'check-ai-configuration') throw new Error('Unsupported action');
+    if (body.action === 'retry') {
+      if (meeting.status !== 'failed') {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+      // A previous admission may already have reached the provider, even when the status is failed.
+      const { data: previousClaim, error: previousClaimError } = await admin.from('meeting_processing_claims')
+        .select('meeting_id').eq('meeting_id', meeting.id).eq('user_id', user.id).maybeSingle();
+      if (previousClaimError) throw new Error('Unable to verify previous meeting processing');
+      if (previousClaim) {
+        return new Response(JSON.stringify({ code: 'MEETING_RETRY_UNAVAILABLE' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+      }
+    } else if (body.action !== undefined && body.action !== 'check-ai-configuration') {
+      throw new Error('Unsupported action');
+    }
     // Authenticated owner-only metadata checks never download audio, reserve quota,
     // claim processing, or call an inference endpoint. They do not prove billing.
     if (body.action === 'check-ai-configuration') {
@@ -216,10 +225,7 @@ serve(async (req) => {
     stage = 'audio_duration';
     let durationSeconds: number;
     try {
-      const metadata = await parseBuffer(new Uint8Array(await fileData.arrayBuffer()), { mimeType: fileFormat.mime }, { duration: true });
-      const duration = metadata.format.duration;
-      if (!duration || !Number.isFinite(duration) || duration <= 0) throw new Error('Invalid duration');
-      durationSeconds = Math.ceil(duration);
+      durationSeconds = await verifyAudioDuration(new Uint8Array(await fileData.arrayBuffer()), fileFormat.mime);
     } catch { return new Response(JSON.stringify({ code: 'AUDIO_DURATION_UNAVAILABLE', error: 'Could not verify audio duration' }), { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }); }
     stage = 'quota';
     const { data: profile, error: profileError } = await admin.from('profiles')
@@ -228,33 +234,29 @@ serve(async (req) => {
     let allowance;
     try { allowance = getUsagePeriod(profile); }
     catch { return new Response(JSON.stringify({ code: 'BILLING_PERIOD_UNAVAILABLE', error: 'Subscription period unavailable' }), { status: 503, headers: { ...headers, 'Content-Type': 'application/json' } }); }
-    const { data: reservations, error: quotaError } = await admin.rpc('reserve_meeting_ai_usage', {
-      p_user_id: user.id, p_meeting_id: meetingId, p_period_start: allowance.periodStart,
+    const { data: reservations, error: quotaError } = await admin.rpc('admit_zang_individual_ai_usage', {
+      p_user_id: user.id, p_meeting_id: meetingId, p_audio_path: path, p_period_start: allowance.periodStart,
       p_monthly_limit: allowance.monthlyMeetingLimit, p_duration_seconds: durationSeconds,
-      p_monthly_seconds_limit: allowance.monthlySecondsLimit,
+      p_base_seconds_limit: allowance.monthlySecondsLimit,
     });
     if (quotaError) throw new Error('Unable to reserve audio allowance');
     const reservation = reservations?.[0];
+    if (reservation?.reason === 'billing_period_unavailable') return new Response(JSON.stringify({ code: 'BILLING_PERIOD_UNAVAILABLE', error: 'Subscription period unavailable' }), { status: 503, headers: { ...headers, 'Content-Type': 'application/json' } });
     if (!reservation?.allowed) {
       const audioLimit = reservation?.reason === 'monthly_audio_limit_reached';
       const countLimit = reservation?.reason === 'monthly_limit_reached';
       return new Response(JSON.stringify({ error: 'AI allowance unavailable',
         code: audioLimit ? 'MONTHLY_AUDIO_LIMIT_REACHED' : countLimit ? 'MONTHLY_MEETING_LIMIT_REACHED' : 'MEETING_ALREADY_PROCESSED',
-        usedSeconds: reservation?.used_seconds ?? 0, secondsLimit: allowance.monthlySecondsLimit,
+        usedSeconds: reservation?.used_seconds ?? 0, secondsLimit: reservation?.seconds_limit ?? allowance.monthlySecondsLimit,
         used: reservation?.used_count ?? 0, limit: allowance.monthlyMeetingLimit, resetAt: allowance.resetAt,
       }), { status: audioLimit || countLimit ? 429 : 409, headers: { ...headers, 'Content-Type': 'application/json' } });
     }
-    // Commit a service-only, non-expiring admission record before any provider call.
-    // A duplicate must not modify the winner's status or create another set of tasks.
-    stage = 'admission';
-    const { data: claimed, error: claimError } = await admin.rpc('claim_meeting_processing', { p_user_id: user.id, p_meeting_id: meetingId, p_audio_path: path });
-    if (claimError) throw new Error('Unable to claim meeting processing');
-    if (claimed !== true) return new Response(JSON.stringify({ error: 'MEETING_ALREADY_CLAIMED' }), { status: 409, headers: { ...headers, 'Content-Type': 'application/json' } });
+    // The database committed the usage reservation and durable processing claim together.
     processingStarted = true;
     stage = 'start';
     const { data: started, error: startError } = await userClient.from('meetings').update({ status: 'processing', updated_at: new Date().toISOString() }).eq('id', meetingId).eq('user_id', user.id).select('id').single();
     if (startError || !started) throw new Error('Failed to start processing');
-    const transcriptionLanguage = ['ru', 'en', 'tr', 'az', 'de'].includes(language) ? language : 'ru'; const form = new FormData(); const filename = path.split('/').pop() || `recording.${fileFormat.extension}`;
+    const transcriptionLanguage = ['ru', 'en', 'tr', 'az', 'de'].includes(language) ? language : 'az'; const form = new FormData(); const filename = path.split('/').pop() || `recording.${fileFormat.extension}`;
     form.append('file', new File([fileData], filename, { type: fileFormat.mime })); form.append('model', 'whisper-1'); form.append('language', transcriptionLanguage);
     stage = 'transcription';
     const whisperResponse = await fetchProvider('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${openAiKey}` }, body: form, signal: AbortSignal.timeout(120_000) });
@@ -271,7 +273,7 @@ serve(async (req) => {
     const analysisResponse = await fetchProvider('https://api.openai.com/v1/chat/completions', {
       method: 'POST', signal: AbortSignal.timeout(60_000), headers: { Authorization: `Bearer ${openAiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, max_tokens: 1200, response_format: ANALYSIS_FORMAT, messages: [
-        { role: 'system', content: 'You are Zenk meeting assistant. Reply JSON only: ' + '{"title":"short meeting title","summary":"bullet-style minutes in the same language as the transcript","tasks":[{"title":"action item","assignee":null,"due_date":null}]}. ' + 'due_date ISO date if mentioned, else null. No invented facts.' },
+        { role: 'system', content: 'You are the ZANG meeting assistant. Reply JSON only: ' + '{"title":"short meeting title","summary":"bullet-style minutes in the same language as the transcript","tasks":[{"title":"action item","assignee":null,"due_date":null}]}. ' + 'due_date ISO date if mentioned, else null. No invented facts.' },
         { role: 'user', content: transcript },
       ] }),
     });
