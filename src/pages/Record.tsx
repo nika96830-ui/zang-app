@@ -6,6 +6,20 @@ import { hapticLight, hapticMedium, hapticHeavy, hapticSuccess, hapticError } fr
 import { useI18n } from '../i18n/I18nProvider';
 import { recordingDownloadName } from '../lib/recordingDraft';
 
+const fileUploadCopy = {
+  az: { choose: 'Audio faylı seç', hint: 'ZANG-ı Chrome və ya Safari-də birbaşa açın və mikrofona icazə verin. Hazır audio faylı da seçə bilərsiniz.', invalid: '25 MB-dək dəstəklənən audio faylı seçin.' },
+  en: { choose: 'Choose an audio file', hint: 'Open ZANG directly in Chrome or Safari and allow microphone access. You can also choose an existing audio file.', invalid: 'Choose a supported audio file of up to 25 MB.' },
+  tr: { choose: 'Ses dosyası seç', hint: 'ZANG’ı doğrudan Chrome veya Safari’de açıp mikrofona izin verin. Mevcut bir ses dosyası da seçebilirsiniz.', invalid: '25 MB’a kadar desteklenen bir ses dosyası seçin.' },
+  ru: { choose: 'Выбрать аудиофайл', hint: 'Откройте ZANG напрямую в Chrome или Safari и разрешите доступ к микрофону. Можно также выбрать готовый аудиофайл.', invalid: 'Выберите аудиофайл поддерживаемого формата до 25 МБ.' },
+  de: { choose: 'Audiodatei auswählen', hint: 'Öffnen Sie ZANG direkt in Chrome oder Safari und erlauben Sie den Mikrofonzugriff. Sie können auch eine Audiodatei auswählen.', invalid: 'Wählen Sie eine unterstützte Audiodatei bis 25 MB.' },
+};
+
+const uploadMimeTypes: Record<string, string> = {
+  m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav',
+  webm: 'audio/webm', ogg: 'audio/ogg', aac: 'audio/aac',
+};
+
+
 // Pick a supported recording format, including iOS Safari.
 function getSupportedMimeType(): string {
   if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
@@ -27,6 +41,7 @@ type RecordPageProps = { ownerId?: string; onProcessed?: () => Promise<void> };
 export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
   const navigate = useNavigate();
   const { t, locale } = useI18n();
+  const uploadCopy = fileUploadCopy[locale];
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -38,6 +53,7 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
   const [aiConsent, setAiConsent] = useState(false);
   const attemptedRef = useRef(false);
   const [attempted, setAttempted] = useState(false);
+  const [invalidUpload, setInvalidUpload] = useState(false);
   const [statusText, setStatusText] = useState<keyof typeof t.record | ''>('');
   const [limitReached, setLimitReached] = useState(false);
   const [quotaResetAt, setQuotaResetAt] = useState<string | null>(null);
@@ -105,6 +121,7 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
     if (!ownerId || !recordConsent || recordingBlob || busyRef.current || mediaRecorderRef.current) return;
     busyRef.current = true;
     setStarting(true);
+    setInvalidUpload(false);
     setAiConsent(false);
     attemptedRef.current = false;
     setAttempted(false);
@@ -228,6 +245,26 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
     }
   };
 
+  const chooseAudioFile = (file: File | undefined) => {
+    if (!file || !ownerId || !recordConsent || recordingBlob || busyRef.current || mediaRecorderRef.current) return;
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const mime = Object.hasOwn(uploadMimeTypes, extension) ? uploadMimeTypes[extension] : undefined;
+    if (!mime || file.size === 0 || file.size > 25 * 1024 * 1024) {
+      setInvalidUpload(true);
+      return;
+    }
+    setInvalidUpload(false);
+    setRecordConsent(false);
+    setAiConsent(false);
+    attemptedRef.current = false;
+    setAttempted(false);
+    setSeconds(0);
+    setStatusText('');
+    setLimitReached(false);
+    setQuotaResetAt(null);
+    setRecordingBlob(file.slice(0, file.size, mime));
+  };
+
   const discardRecording = () => {
     if (busyRef.current || !recordingBlob || !window.confirm(t.record.discardConfirm)) return;
     setRecordingBlob(null);
@@ -286,6 +323,8 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
         {t.record.hint}
       </p>
       {statusText && !limitReached && <p role="status" style={{ maxWidth: 380, color: 'var(--muted)' }}>{t.record[statusText]}</p>}
+      {statusText === 'micDenied' && <p style={{ maxWidth: 380 }}>{uploadCopy.hint}</p>}
+      {invalidUpload && <p role="alert">{uploadCopy.invalid}</p>}
       {!isRecording && !recordingBlob && !processing && (
         <label style={{ maxWidth: 380, marginBottom: 24, textAlign: 'left' }}>
           <input type="checkbox" checked={recordConsent} disabled={starting} onChange={e => setRecordConsent(e.target.checked)} /> {t.record.recordConsent}
@@ -339,6 +378,13 @@ export function RecordPage({ ownerId, onProcessed }: RecordPageProps = {}) {
             <Square size={32} fill="white" />
           </button>
         </div>
+      )}
+      {!isRecording && !recordingBlob && !processing && (
+        <label style={{ display: 'grid', gap: 8, marginTop: 20, maxWidth: '100%' }}>
+          {uploadCopy.choose}
+          <input type="file" accept=".m4a,.mp4,.mp3,.wav,.webm,.ogg,.aac" disabled={!ownerId || !recordConsent || starting}
+            onChange={event => { chooseAudioFile(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+        </label>
       )}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

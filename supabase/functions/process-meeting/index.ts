@@ -228,9 +228,17 @@ serve(async (req) => {
       durationSeconds = await verifyAudioDuration(new Uint8Array(await fileData.arrayBuffer()), fileFormat.mime);
     } catch { return new Response(JSON.stringify({ code: 'AUDIO_DURATION_UNAVAILABLE', error: 'Could not verify audio duration' }), { status: 422, headers: { ...headers, 'Content-Type': 'application/json' } }); }
     stage = 'quota';
-    const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('plan, subscription_status, current_period_start, current_period_end').eq('id', user.id).single();
+    const readProfile = () => admin!.from('profiles')
+      .select('plan, subscription_status, current_period_start, current_period_end').eq('id', user.id).maybeSingle();
+    let { data: profile, error: profileError } = await readProfile();
     if (profileError) throw new Error('Unable to read plan');
+    if (!profile) {
+      const { error } = await userClient.from('profiles')
+        .upsert({ id: user.id }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) throw new Error('Unable to initialize account profile');
+      ({ data: profile, error: profileError } = await readProfile());
+      if (profileError || !profile) throw new Error('Unable to read plan');
+    }
     let allowance;
     try { allowance = getUsagePeriod(profile); }
     catch { return new Response(JSON.stringify({ code: 'BILLING_PERIOD_UNAVAILABLE', error: 'Subscription period unavailable' }), { status: 503, headers: { ...headers, 'Content-Type': 'application/json' } }); }

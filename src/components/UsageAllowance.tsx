@@ -13,10 +13,18 @@ const labels = {
 };
 
 async function readAllowance(userId: string) {
-  const { data: profile, error: profileError } = await supabase.from('profiles')
+  const readProfile = () => supabase.from('profiles')
     .select('plan,subscription_status,current_period_start,current_period_end')
-    .eq('id', userId).single();
+    .eq('id', userId).maybeSingle();
+  let { data: profile, error: profileError } = await readProfile();
   if (profileError) throw profileError;
+  if (!profile) {
+    const { error } = await supabase.from('profiles')
+      .upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true });
+    if (error) throw error;
+    ({ data: profile, error: profileError } = await readProfile());
+    if (profileError || !profile) throw profileError ?? new Error('Missing account profile');
+  }
   const period = getUsagePeriod(profile);
   const { data: usage, error } = await supabase.rpc('get_zang_usage_snapshot', {
     p_period_start: period.periodStart,
