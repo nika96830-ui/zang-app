@@ -6,6 +6,7 @@ export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null);
 
   useEffect(() => {
     getSession().then((s) => {
@@ -13,7 +14,9 @@ export function useAuth() {
       setUser(s?.user ?? null);
       setLoading(false);
     });
-    const subscription = onAuthStateChange((_event, s) => {
+    const subscription = onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY' && s?.user) setRecoveryUserId(s.user.id);
+      else if (event === 'SIGNED_OUT') setRecoveryUserId(null);
       setSession(s);
       setUser(s?.user ?? null);
       setLoading(false);
@@ -25,5 +28,8 @@ export function useAuth() {
   const register = useCallback(async (email: string, password: string, fullName?: string) => signUp(email, password, fullName), []);
   const logout = useCallback(async () => { await signOut(); }, []);
 
-  return { user, session, loading, isAuthenticated: !!user, login, register, logout };
+  return { user, session, loading, isAuthenticated: !!user, login, register, logout,
+    isPasswordRecovery: !!user && recoveryUserId === user.id,
+    finishPasswordRecovery: () => setRecoveryUserId(null),
+  };
 }
