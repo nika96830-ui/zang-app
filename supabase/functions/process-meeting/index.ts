@@ -58,8 +58,7 @@ function runtimeKey(mapName: string, legacyName: string): string | undefined {
 }
 
 // Exact PR preview origin; do not accept wildcard Vercel subdomains.
-const APP_PRODUCTION_ORIGIN = 'https://seyra-chi.vercel.app';
-const PR_PREVIEW_ORIGIN = 'https://zenk-git-fix-zenk-consolidated-security-zangui.vercel.app';
+const APP_PRODUCTION_ORIGIN = 'https://zang.phoyenix.com';
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const MIME_TYPES: Record<string, { extension: string; mime: string }> = {
   webm: { extension: 'webm', mime: 'audio/webm' }, m4a: { extension: 'm4a', mime: 'audio/mp4' }, mp4: { extension: 'mp4', mime: 'audio/mp4' },
@@ -164,12 +163,11 @@ serve(async (req) => {
   try {
     // CORS is not an authorization boundary. Every processing request still verifies the
     // Supabase JWT and checks meeting ownership before using the service-role client.
-    // Keep ALLOWED_ORIGIN optional because the documented setup does not require this secret.
     const configured = Deno.env.get('ALLOWED_ORIGIN');
-    const origin = configured ? new URL(configured).origin : '*';
+    const origin = configured ? new URL(configured).origin : APP_PRODUCTION_ORIGIN;
     const requestOrigin = req.headers.get('Origin');
-    headers = corsHeaders(requestOrigin === PR_PREVIEW_ORIGIN || requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
-    if (configured && requestOrigin && requestOrigin !== origin && requestOrigin !== PR_PREVIEW_ORIGIN && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+    headers = corsHeaders(requestOrigin === APP_PRODUCTION_ORIGIN ? requestOrigin : origin);
+    if (requestOrigin && requestOrigin !== origin && requestOrigin !== APP_PRODUCTION_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
     if (req.method === 'OPTIONS') return new Response('ok', { headers });
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers });
     if (!/^Bearer\s+\S+$/i.test(req.headers.get('Authorization') || '')) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers });

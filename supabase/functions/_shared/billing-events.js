@@ -12,6 +12,8 @@ export function normalizeSubscriptionEvent(input) {
   if (typeof e.userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e.userId)) bad('userId');
   if (!PLANS.includes(e.plan)) bad('plan');
   if (!STATUSES.includes(e.status)) bad('status');
+  if (typeof e.subscriptionId !== 'string' || !e.subscriptionId.trim()) bad('subscriptionId');
+  if (typeof e.occurredAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(e.occurredAt) || !Number.isFinite(Date.parse(e.occurredAt))) bad('occurredAt');
   const start = e.periodStart ? new Date(e.periodStart) : null;
   const end = e.periodEnd ? new Date(e.periodEnd) : null;
   if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) bad('period');
@@ -21,6 +23,7 @@ export function normalizeSubscriptionEvent(input) {
     p_plan: e.plan, p_status: e.status,
     p_period_start: start ? start.toISOString() : null, p_period_end: end ? end.toISOString() : null,
     p_cancel_at_period_end: e.cancelAtPeriodEnd === true,
+    p_occurred_at: new Date(e.occurredAt).toISOString(), p_subscription_id: e.subscriptionId,
   };
 }
 
