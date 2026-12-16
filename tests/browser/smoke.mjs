@@ -61,6 +61,19 @@ try {
 
       await page.goto(`${origin}/terms`);
       await page.getByRole('heading', { name: 'Nutzungsbedingungen – ZANG' }).waitFor();
+      await page.goto(`${origin}/billing`);
+      for (const code of ['AZ', 'EN', 'TR', 'RU', 'DE']) {
+        await page.getByRole('button', { name: code, exact: true }).click();
+        const prices = await page.locator('.price-card').allTextContents();
+        assert.equal(prices.length, 4);
+        for (const price of ['10 €', '95 €', '32 €', '320 €', '5 €']) {
+          assert.ok(prices.join(' ').includes(price), `missing ${price} in ${code}`);
+        }
+        assert.doesNotMatch(prices.join(' '), /AZN|₼/);
+      }
+      await page.goto(`${origin}/billing/return?paid=1`);
+      await page.getByText('Die Rückkehr zur App bestätigt keine Zahlung.', { exact: false }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Kaufen' }).count(), 0);
       await page.goto(`${origin}/record`);
       await page.waitForURL(`${origin}/`);
       assert.deepEqual(pageErrors, []);

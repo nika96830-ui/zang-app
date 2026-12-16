@@ -1,10 +1,10 @@
 {
   "schema_version": 5,
-  "project_os_version": "3.0.0",
+  "project_os_version": "3.0.1",
   "mode": "standard",
   "active_program": null,
   "installation": "initialized",
-  "generated_on": "2026-12-09",
+  "generated_on": "2026-12-16",
   "packs": [
     "service",
     "web",

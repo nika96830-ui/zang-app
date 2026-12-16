@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { billingCopy } from '../billing/catalog';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -7,7 +9,7 @@ import type { Theme } from '../types';
 export function SettingsPage() {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const themes: Theme[] = ['light', 'dark', 'system'];
 
   return (
@@ -34,8 +36,8 @@ export function SettingsPage() {
       <section style={{ marginBottom: 24 }}>
         <h2 style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 8 }}>{t.settings.plan}</h2>
         <div className="meeting-card">
-          <strong>{t.settings.planFreelance}</strong> · {t.settings.planPrice}
-          <p style={{ color: 'var(--muted)', marginTop: 8 }}>{t.settings.planDesc}</p>
+          <Link to="/billing">{billingCopy[locale].title}</Link>
+          <p style={{ color: 'var(--muted)', marginTop: 8 }}>{billingCopy[locale].pending}</p>
         </div>
       </section>
       <button className="btn btn-secondary btn-block" onClick={() => logout()}>{t.settings.logout}</button>

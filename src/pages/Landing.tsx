@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
+import { BillingCatalog } from '../components/BillingCatalog';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 const copy = {
@@ -23,15 +24,6 @@ const copy = {
     s3: 'Получите результат',
     s3d: 'Протокол, задачи, экспорт в Notion / Trello.',
     price: 'Тарифы',
-    free: 'Старт',
-    freeP: '0 ₼',
-    freeD: 'Попробовать · базовые протоколы',
-    pro: 'Фриланс',
-    proP: '19 ₼ / мес',
-    proD: 'До 10 часов записи · авто-задачи · экспорт',
-    team: 'Команда',
-    teamP: '59 ₼ / мес',
-    teamD: 'До 5 человек · 35 часов (планируется)',
     foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   az: {
@@ -54,15 +46,6 @@ const copy = {
     s3: 'Nəticəni alın',
     s3d: 'Protokol, tapşırıqlar, ixrac.',
     price: 'Tariflər',
-    free: 'Start',
-    freeP: '0 ₼',
-    freeD: 'Sınaq · əsas protokollar',
-    pro: 'Frilans',
-    proP: '19 ₼ / ay',
-    proD: '10 saata qədər yazı · avto-tapşırıq',
-    team: 'Komanda',
-    teamP: '59 ₼ / ay',
-    teamD: '5 nəfərədək · 35 saat (planlaşdırılır)',
     foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   en: {
@@ -85,15 +68,6 @@ const copy = {
     s3: 'Get results',
     s3d: 'Minutes, tasks, export to Notion / Trello.',
     price: 'Pricing',
-    free: 'Starter',
-    freeP: '0 ₼',
-    freeD: 'Try · basic minutes',
-    pro: 'Freelance',
-    proP: '19 ₼ / mo',
-    proD: 'Up to 10h recording · auto tasks',
-    team: 'Team',
-    teamP: '59 ₼ / mo',
-    teamD: 'Up to 5 people · 35 hours (planned)',
     foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   tr: {
@@ -116,15 +90,6 @@ const copy = {
     s3: 'Sonuç',
     s3d: 'Tutanak, görevler, dışa aktarma.',
     price: 'Fiyatlar',
-    free: 'Başlangıç',
-    freeP: '0 ₼',
-    freeD: 'Deneyin · temel tutanak',
-    pro: 'Freelance',
-    proP: '19 ₼ / ay',
-    proD: '10 saate kadar kayıt · otomatik görev',
-    team: 'Ekip',
-    teamP: '59 ₼ / ay',
-    teamD: '5 kişiye kadar · 35 saat (planlanıyor)',
     foot: 'ZANG · AI Meeting Assistant · AZ · EN · TR · RU · DE',
   },
   de: {
@@ -147,15 +112,6 @@ const copy = {
   "s3": "Ergebnisse erhalten",
   "s3d": "Protokolle, Aufgaben und Export nach Notion oder Trello.",
   "price": "Tarife",
-  "free": "Starter",
-  "freeP": "0 AZN",
-  "freeD": "Ausprobieren · grundlegende Protokolle",
-  "pro": "Freelance",
-  "proP": "19 AZN / Monat",
-  "proD": "Bis zu 10 Stunden Aufnahme · automatische Aufgaben",
-  "team": "Team",
-  "teamP": "59 AZN / Monat",
-  "teamD": "Bis zu 5 Personen · 35 Stunden (geplant)",
   "foot": "ZANG · KI-Besprechungsassistent · AZ · EN · TR · RU · DE"
 },
 } as const;
@@ -211,11 +167,7 @@ export function LandingPage() {
 
       <section className="landing-section">
         <h2>{c.price}</h2>
-        <div className="landing-prices">
-          <div className="price-card"><h3>{c.free}</h3><p className="price">{c.freeP}</p><p>{c.freeD}</p></div>
-          <div className="price-card featured"><h3>{c.pro}</h3><p className="price">{c.proP}</p><p>{c.proD}</p></div>
-          <div className="price-card"><h3>{c.team}</h3><p className="price">{c.teamP}</p><p>{c.teamD}</p></div>
-        </div>
+        <BillingCatalog />
       </section>
 
       <footer className="landing-footer">
