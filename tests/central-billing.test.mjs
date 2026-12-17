@@ -8,7 +8,7 @@ const offerId = 'zang-addon-5h';
 const fixtureOffers = Object.entries(OFFERS).map(([offerId, info]) => ({ offerId, ...info, active: true, currency: 'EUR' }));
 const reply = data => Response.json(data);
 function fixture({ offers = fixtureOffers, checkout = { checkoutUrl: 'https://checkout.stripe.com/c/mock', sessionId: 'mock-session', paid: false } } = {}) {
-  const calls = [];
+  const calls = [], mappings = [];
   const client = centralBillingClient({ appKey: 'synthetic-test-not-a-real-secret-00000000', fetchImpl: async (url, options) => {
     calls.push({ url, options });
     if (url.endsWith('/offers')) return reply({ offers });
@@ -19,8 +19,8 @@ function fixture({ offers = fixtureOffers, checkout = { checkoutUrl: 'https://ch
     method, headers: { 'Content-Type': 'application/json', Origin: ZANG_ORIGIN, Authorization: 'Bearer synthetic-test', ...headers },
     ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
   });
-  const handler = checkoutHandler({ enabled: true, authenticate: async () => customerId, getClient: () => client });
-  return { calls, client, handler, request };
+  const handler = checkoutHandler({ enabled: true, authenticate: async () => customerId, getClient: () => client, recordCheckout: async m => { mappings.push(m); return true; } });
+  return { calls, client, handler, request, mappings };
 }
 test('exact five gross EUR offers, no Starter checkout', () => {
   assert.deepEqual(Object.values(OFFERS).map(o => o.amountMinor), [1000, 9500, 3200, 32000, 500]);
@@ -58,11 +58,12 @@ test('reject forged user, price, redirect, unknown offer, invalid idempotency an
   assert.equal(calls.length, 0);
 });
 test('valid session uses authenticated user and returns only URL and session', async () => {
-  const { handler, request, calls } = fixture();
+  const { handler, request, calls, mappings } = fixture();
   const result = await handler(request({ offerId, attemptId }));
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { url: 'https://checkout.stripe.com/c/mock', sessionId: 'mock-session' });
   assert.equal(JSON.parse(calls[1].options.body).externalCustomerId, customerId);
+  assert.deepEqual(mappings,[{sessionId:'mock-session',customerId,offerId}]);
 });
 test('catalog price/currency/inactive/duplicate mismatch stops before POST', async () => {
   for (const patch of [{ amountMinor: 1 }, { currency: 'AZN' }, { active: false }, { kind: 'monthly' }]) {
@@ -89,7 +90,7 @@ test('upstream rejection is sanitized and no API key is disclosed', async () => 
   const good = { offerId, attemptId };
   const { request } = fixture();
   const client = centralBillingClient({ appKey: 'synthetic-key-not-real-000000000000000', fetchImpl: async () => Response.json({ error: 'sensitive upstream data' }, { status: 403 }) });
-  const handler = checkoutHandler({ enabled: true, authenticate: async () => customerId, getClient: () => client });
+  const handler = checkoutHandler({ enabled: true, authenticate: async () => customerId, getClient: () => client, recordCheckout: async () => true });
   const result = await handler(request(good));
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { error: 'CHECKOUT_DISABLED' });
@@ -109,4 +110,12 @@ test('public catalogue matches server amounts and uses all five locales', async 
   assert.match(source, /teamMonthly: 32, teamAnnual: 320, addon: 5/);
   for (const locale of ['az', 'en', 'tr', 'ru', 'de']) assert.match(source, new RegExp('\\b' + locale + ': \\{'));
   assert.doesNotMatch(source, /HS_BILLING_APP_KEY|AZN|₼/);
+});
+
+test('checkout must persist a local mapping before revealing a payment URL', async () => {
+  const {request,client}=fixture();
+  for (const recordCheckout of [undefined,async()=>false]) {
+    const h=checkoutHandler({enabled:true,authenticate:async()=>customerId,getClient:()=>client,recordCheckout});
+    assert.equal((await h(request({offerId,attemptId}))).status,503);
+  }
 });

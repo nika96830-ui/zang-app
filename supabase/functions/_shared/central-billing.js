@@ -1,5 +1,5 @@
 // ZANG-owned server-only adapter. Implements the documented v1.2 candidate
-// contract; the authenticated contract has not yet been verified.
+// contract. Catalogue verified; checkout is still gated pending end-to-end acceptance.
 const CENTRAL = 'https://hs-simple-control.vercel.app/v1/apps/zang';
 export const ZANG_ORIGIN = 'https://zang.phoyenix.com';
 export const RETURN_PATH = '/billing/return';
@@ -84,7 +84,7 @@ export function centralBillingClient({ appKey, fetchImpl = globalThis.fetch }) {
     },
   };
 }
-export function checkoutHandler({ enabled = false, authenticate, getClient }) {
+export function checkoutHandler({ enabled = false, authenticate, getClient, recordCheckout }) {
   return async req => {
     const origin = req.headers.get('Origin');
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
@@ -109,7 +109,14 @@ export function checkoutHandler({ enabled = false, authenticate, getClient }) {
         !validOffer(input.offerId) || typeof input.attemptId !== 'string' || !UUID.test(input.attemptId)) {
         throw new BillingError('INVALID_CHECKOUT_REQUEST', 400);
       }
-      return json(await getClient().createCheckout({ offerId: input.offerId, attemptId: input.attemptId, customerId }), 200);
+      if (typeof recordCheckout !== 'function') throw new BillingError('BILLING_NOT_CONFIGURED', 503);
+      const checkout = await getClient().createCheckout({ offerId: input.offerId, attemptId: input.attemptId, customerId });
+      // Persist local user/offer mapping before returning any payment URL; callbacks
+      // that race checkout registration receive retryable non-2xx.
+      if (await recordCheckout({ sessionId: checkout.sessionId, customerId, offerId: input.offerId }) !== true) {
+        throw new BillingError('CHECKOUT_MAPPING_UNAVAILABLE', 503);
+      }
+      return json(checkout, 200);
     } catch (error) {
       if (error instanceof BillingError) return json({ error: error.message }, error.status);
       return json({ error: 'BILLING_UNAVAILABLE' }, 502);

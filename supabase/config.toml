@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.billing-webhook]
 verify_jwt = false
+
+[functions.hs-billing-webhook]
+verify_jwt = false
