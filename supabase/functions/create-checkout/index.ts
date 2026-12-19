@@ -1,73 +1,32 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
+import { centralBillingClient, checkoutHandler } from '../_shared/central-billing.js';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// Intentionally locked until the authenticated wire contract, quota ledger,
+// signed event delivery and legal/operational release gates have passed.
+// An environment flag alone cannot enable real checkout in this candidate.
+const RELEASE_ACCEPTED = false;
 
-/** Stripe Price IDs (live) — ZANG Freelance 19 AZN / Team 39 AZN */
-const PRICE_IDS: Record<string, string> = {
-  freelance: 'price_1UKx5m2MY8fbDWVJZkLjrOuw',
-  team: 'price_1UKx5p2MY8fbDWVJSdDKzdKh',
-};
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-
-  try {
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
-    if (!stripeKey) throw new Error('STRIPE_SECRET_KEY not set');
-
-    const authHeader = req.headers.get('Authorization') || '';
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const { plan = 'freelance', successUrl, cancelUrl } = await req.json();
-    const priceId = PRICE_IDS[plan];
-    if (!priceId) throw new Error('Unknown plan. Use freelance or team');
-
-    const stripe = new Stripe(stripeKey, {
-      apiVersion: '2023-10-16',
-      httpClient: Stripe.createFetchHttpClient(),
+serve(checkoutHandler({
+  enabled: RELEASE_ACCEPTED && Deno.env.get('SUPABASE_URL') === 'https://pdtsjtzmuxggbxvypcis.supabase.co' && Deno.env.get('HS_BILLING_CHECKOUT_ENABLED') === 'true',
+  authenticate: async (authorization: string) => {
+    const url = Deno.env.get('SUPABASE_URL');
+    const anon = Deno.env.get('SUPABASE_ANON_KEY');
+    if (!url || !anon) return null;
+    const supabase = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
+    const { data, error } = await supabase.auth.getUser();
+    return error ? null : data.user?.id ?? null;
+  },
+  recordCheckout: async ({sessionId, customerId, offerId}: {sessionId:string, customerId:string, offerId:string}) => {
+    const url = Deno.env.get('SUPABASE_URL');
+    const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    // Central currently has a LIVE base URL. Never call it from zang-test.
+    if (url !== 'https://pdtsjtzmuxggbxvypcis.supabase.co' || !service || !/^cs_live_[A-Za-z0-9_]+$/.test(sessionId)) return false;
+    const supabase = createClient(url, service, {auth:{persistSession:false,autoRefreshToken:false}});
+    const {data,error}=await supabase.rpc('zang_hs_register_checkout_v12',{
+      p_environment:'live',p_session_id:sessionId,p_user_id:customerId,p_offer_id:offerId,
     });
-
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer_email: user.email,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: successUrl || 'https://seyra-chi.vercel.app/?paid=1',
-      cancel_url: cancelUrl || 'https://seyra-chi.vercel.app/?canceled=1',
-      metadata: {
-        supabase_user_id: user.id,
-        plan,
-      },
-      subscription_data: {
-        metadata: {
-          supabase_user_id: user.id,
-          plan,
-        },
-      },
-    });
-
-    return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-});
+    return !error && data===true;
+  },
+  getClient: () => centralBillingClient({ appKey: Deno.env.get('HS_BILLING_APP_KEY') }),
+}));

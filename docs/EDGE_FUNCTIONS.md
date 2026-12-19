@@ -8,19 +8,12 @@ OpenAI key only on Supabase Secrets — never in Vercel or the browser.
 |------|------|
 | `process-meeting` | Audio → Whisper → GPT minutes/tasks → DB |
 | `export-tasks` | CSV / Markdown export |
-| `create-checkout` | Stripe Checkout session (subscriptions) |
-| `stripe-webhook` | Stripe webhooks → update plan in profiles |
+| `create-checkout` | GERCON Central v1.2 candidate; hard-disabled until acceptance |
+| `stripe-webhook` | Legacy Stripe handler retained for reconciliation; not GERCON |
+| `billing-webhook` | Provider-neutral skeleton: no GERCON callback contract verified |
 
-## Deploy
+## Configuration and deployment boundaries
 
-```bash
-npx supabase login
-npx supabase link --project-ref YOUR_REF
-npx supabase secrets set OPENAI_API_KEY=sk-...
-npx supabase secrets set STRIPE_SECRET_KEY=sk_...
-npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
-npx supabase functions deploy process-meeting
-npx supabase functions deploy export-tasks
-npx supabase functions deploy create-checkout
-npx supabase functions deploy stripe-webhook
-```
+On the protected ZANG backend only, the central adapter expects the dedicated `HS_BILLING_APP_KEY`. The candidate never enables live checkout, even if `HS_BILLING_CHECKOUT_ENABLED` is set. Do not expose this key through frontend environment variables or logs.
+
+Do not deploy functions or change existing Stripe secrets without the owner-approved release and rollback plan. See [billing requirements](BILLING.md).
